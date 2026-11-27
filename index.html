@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en" data-theme="ledger">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BACKED — show me the buyback</title>
+<meta name="description" content="Every promised buyback, checked on-chain, tx by tx. When the buybacks stop, the gap shows.">
+<meta name="theme-color" content="#e5ebdd">
+<meta property="og:title" content="BACKED — show me the buyback"><meta property="og:description" content="Every promised buyback, checked on-chain, tx by tx. When the buybacks stop, the gap shows.">
+<meta property="og:type" content="website"><meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/og.png">
+<link rel="icon" href="/fav.png"><link rel="apple-touch-icon" href="/fav.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== termkit site system ===== */
+:root{
+  --bg:#f0e7d8; --paper:#f8f3ea; --ink:#2b2a26; --muted:#8b8474; --faint:#b3a993; --line:#3a372f; --hair:#d9d0be;
+  --shadow:#d6ccb8; --accent:#2f9e4f; --red:#c9452e; --glow:none;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --pixel:"Silkscreen",var(--mono);
+  --w:1060px; --r:2px;
+}
+[data-theme=phosphor]{ --bg:#050806; --paper:#0b120d; --ink:#d6ffe2; --muted:#5d8a6b; --faint:#3a5a44; --line:#24543a; --hair:#14261b;
+  --shadow:#020302; --accent:#4cf28d; --red:#ff3b30; --glow:0 0 .4em color-mix(in srgb,var(--accent) 70%,transparent); }
+[data-theme=graphite]{ --bg:#131210; --paper:#1a1916; --ink:#efe7d8; --muted:#6f6a60; --faint:#4a463f; --line:#3a362f; --hair:#26241f;
+  --shadow:#0a0908; --accent:#efe7d8; --red:#e0533d; }
+[data-theme=ledger]{ --bg:#e5ebdd; --paper:#eff3e9; --ink:#1f2722; --muted:#69756a; --faint:#a1ab9c; --line:#2d3630; --hair:#cad3c1;
+  --shadow:#cdd5c3; --accent:#2446a3; --red:#c23a2b; --rule:color-mix(in srgb,var(--accent) 22%,transparent); }
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--mono);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
+  background-image:radial-gradient(color-mix(in srgb,var(--ink) 9%,transparent) .7px,transparent 1px);background-size:4px 4px}
+[hidden]{display:none!important}
+a{color:inherit} ::selection{background:var(--accent);color:var(--bg)}
+.wrap{position:relative;z-index:1;max-width:var(--w);margin:0 auto;padding:0 24px}
+.mut{color:var(--muted)} .acc{color:var(--accent);text-shadow:var(--glow)} .red{color:var(--red)}
+#bgtape{position:fixed;left:0;right:0;bottom:6vh;width:100%;height:140px;pointer-events:none;z-index:0;opacity:.55}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.solid{border-bottom-color:var(--hair)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;font-size:15px}
+.brand canvas{width:26px;height:26px;image-rendering:pixelated}
+.nav{display:flex;gap:20px;margin:0 auto;font-size:12.5px}
+.nav a{color:var(--muted);text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink)} .nav a.on{color:var(--ink);border-bottom-color:var(--accent)}
+
+/* buttons, chips, tags */
+.btn{display:inline-flex;align-items:center;gap:.5em;font:500 13px var(--mono);color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);
+  padding:.62em 1.1em;box-shadow:3px 3px 0 var(--shadow);cursor:pointer;text-decoration:none;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shadow)} .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[data-theme=phosphor] .btn.pri{background:var(--accent);border-color:var(--accent);box-shadow:3px 3px 0 var(--shadow),var(--glow)}
+.chip{display:inline-block;white-space:nowrap;font-size:12px;padding:.18em .6em;color:var(--muted);border:1px solid transparent;cursor:pointer;background:none;font-family:var(--mono)}
+.chip.on{background:var(--accent);color:var(--bg)} .chip:not(.on):hover{border-color:var(--hair);color:var(--ink)}
+.tag{display:inline-block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);border:1px solid var(--hair);padding:.15em .55em}
+.lamp{display:inline-flex;align-items:center;gap:.5em;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lamp::before{content:"";width:7px;height:7px;background:var(--faint)} .lamp.live::before{background:var(--accent);box-shadow:var(--glow);animation:blink 1.6s steps(1) infinite}
+.cur{display:inline-block;width:.55em;height:1.05em;background:var(--accent);vertical-align:-.17em;margin-left:.1em;box-shadow:var(--glow);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:92px 0 70px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.prompt{font-size:15px;color:var(--muted);min-height:1.6em}
+.prompt .cmd{color:var(--ink)}
+.hero h1{font-size:clamp(38px,5.4vw,62px);line-height:1.04;font-weight:400;letter-spacing:-.035em;margin:22px 0 20px}
+.hero h1 b{font-weight:700}
+.hero .lede{color:var(--muted);max-width:44ch;font-size:15.5px}
+.ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.ca{display:flex;align-items:center;gap:12px;margin-top:22px;font-size:12px;color:var(--muted)}
+.ca code{color:var(--ink);background:var(--paper);border:1px dashed var(--hair);padding:.3em .6em;font-family:var(--mono);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-vis{position:relative;height:440px}
+.hero-vis canvas.obj{position:absolute;inset:0;width:100%;height:100%}
+.hero-vis .term{position:absolute;right:0;bottom:12px;width:min(330px,80%)}
+
+/* ticker strip */
+.strip{position:relative;z-index:1;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);overflow:hidden;font-size:12.5px;white-space:nowrap;background:color-mix(in srgb,var(--paper) 50%,transparent)}
+.strip .run{display:inline-flex;gap:40px;padding:11px 0;animation:run 60s linear infinite}
+@keyframes run{to{transform:translateX(-50%)}}
+
+/* sections */
+section.s{position:relative;z-index:1;padding:110px 0 30px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.eyebrow b{color:var(--accent);font-weight:500} .eyebrow i{flex:0 0 60px;height:1px;background:var(--hair)}
+h2{font-size:clamp(30px,4vw,46px);font-weight:500;letter-spacing:-.03em;line-height:1.1;margin:18px 0 14px}
+h2 .pr{color:var(--faint);font-weight:400;margin-right:.35em}
+.lede{color:var(--muted);max-width:52ch}
+.rule{height:1px;background:var(--hair);margin:90px 0 0}
+
+/* card + terminal */
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:6px 6px 0 var(--shadow);padding:18px;transition:transform .15s,box-shadow .15s}
+a.card,.card.lift{text-decoration:none;color:inherit;display:block}
+a.card:hover,.card.lift:hover{transform:translate(-2px,-3px);box-shadow:8px 9px 0 var(--shadow)}
+.term{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:6px 6px 0 var(--shadow);font-size:13px}
+.term .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1.5px solid var(--line);font-size:11px;color:var(--muted)}
+.term .bar i{width:9px;height:9px;border:1.5px solid var(--line);border-radius:50%}
+.term .bar span{margin-left:auto}
+.term .body{padding:14px 16px;line-height:1.9;min-height:3em}
+.term .ln{opacity:.18;transition:opacity .25s} .term .ln.on{opacity:1}
+.term .ln .ok{color:var(--accent);text-shadow:var(--glow)}
+.grid{display:grid;gap:22px}
+.g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+
+/* pinned step sequence */
+.pin{height:300vh} .pin .stick{position:sticky;top:90px}
+.steps{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;margin-top:40px;align-items:start}
+.steplist li{list-style:none;display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--hair);color:var(--faint);transition:color .2s}
+.steplist li b{color:inherit;font-weight:500;width:2em} .steplist li.on{color:var(--ink)} .steplist li.on b{color:var(--accent)}
+.meter{font-size:12px;color:var(--muted);margin-top:14px}
+
+/* fee split */
+.split{display:flex;height:34px;border:1.5px solid var(--line);margin:30px 0 18px}
+.split div{border-right:1.5px solid var(--line);background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 8px)}
+.split div:last-child{border-right:0}
+.rows div{display:flex;gap:16px;padding:7px 0;border-bottom:1px dashed var(--hair)} .rows b{width:3em}
+
+/* stat */
+.stat .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-size:30px;font-weight:500;letter-spacing:-.02em;margin-top:6px}
+
+/* cells (supply / holders grid) */
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cells i{aspect-ratio:1;border:1px dashed var(--hair)} .cells i.f{background:var(--faint);border-color:var(--faint)} .cells i.you{background:var(--accent);border-color:var(--accent)}
+
+/* log */
+.log{height:320px;overflow:hidden;font-size:12.5px;line-height:2;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.log div{display:grid;grid-template-columns:76px 74px 1fr auto;gap:12px;animation:in .35s ease}
+.log .t{color:var(--faint)} .log a{color:var(--muted);text-decoration:none} .log a:hover{color:var(--accent)}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+
+/* man-page faq */
+.man details{border-bottom:1px dashed var(--hair)}
+.man summary{list-style:none;cursor:pointer;padding:18px 0;display:flex;gap:14px;font-weight:500}
+.man summary::-webkit-details-marker{display:none}
+.man summary::before{content:"+";color:var(--accent);width:1em} .man details[open] summary::before{content:"−"}
+.man details p{color:var(--muted);padding:0 0 20px 2.1em;max-width:62ch}
+
+/* footer */
+footer{position:relative;z-index:1;padding:120px 0 60px}
+footer .big{font-size:clamp(34px,6vw,76px);letter-spacing:-.04em;line-height:1}
+footer .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:50px;font-size:12px;color:var(--muted);border-top:1px solid var(--hair);padding-top:20px}
+
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s} .reveal.in{opacity:1;transform:none}
+@media (max-width:860px){
+  .nav{display:none} .top .btn{margin-left:auto} .hero{padding-top:56px} .hero .wrap,.steps,.g2,.g3{grid-template-columns:1fr} .g4{grid-template-columns:1fr 1fr}
+  .hero-vis{height:330px} .pin{height:auto} .pin .stick{position:static} .steplist li{color:var(--ink)} .term .ln{opacity:1}
+  .log div{grid-template-columns:60px 64px 1fr} .log div a{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important} .reveal{opacity:1;transform:none} .term .ln{opacity:1}}
+
+/* ===== BACKED: the ledger ===== */
+/* ledger paper: a faint double margin rule down the page, like a bound account book */
+[data-theme=ledger] body::after{content:"";position:fixed;top:0;bottom:0;left:max(10px,calc(50% - var(--w)/2 - 26px));width:5px;pointer-events:none;z-index:0;
+  border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+[data-theme=ledger] .hero .wrap{grid-template-columns:1.12fr .88fr}
+[data-theme=ledger] .hero h1{font-size:clamp(38px,4.9vw,58px)}
+[data-theme=ledger] .hero-vis{height:480px}
+.book{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:6px 6px 0 var(--shadow);font-size:12.5px;position:relative}
+.hero-vis .book{position:absolute;right:0;bottom:8px;width:min(372px,88%)}
+.bk-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-bottom:1.5px solid var(--line);font-size:11.5px;color:var(--muted)}
+.bk-hd b{color:var(--ink);font-weight:600}
+.ldg{--m:58px;position:relative}
+.ldg::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--m) + 14px);width:4px;border-left:1px solid var(--rule);border-right:1px solid var(--rule);pointer-events:none}
+.ldg .cols,.ldg .r{display:grid;grid-template-columns:var(--m) 1fr auto 22px;gap:0 12px;align-items:center;padding:0 14px}
+.ldg .cols{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);height:26px;border-bottom:3px double var(--rule)}
+.ldg .cols span:nth-child(2),.ldg .r>span:nth-child(2){padding-left:12px}
+.ldg .r{min-height:31px;border-bottom:1px solid var(--rule);animation:in .35s ease}
+.ldg .r .t{color:var(--muted);font-size:11.5px;white-space:nowrap} .ldg .r .amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ldg .r .amt small{color:var(--muted);font-size:10.5px;margin-left:.5em}
+.ldg .r a{color:var(--faint);text-decoration:none;text-align:right} .ldg .r a:hover{color:var(--accent)}
+.ldg .r .e{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldg .r .e::before{content:"·";display:inline-block;width:1.3em;color:var(--faint)}
+.ldg .r .e small{color:var(--muted);font-size:10.5px;margin-left:.4em}
+.ldg .r.ok .e::before{content:"✓";color:var(--accent);font-weight:700}
+.ldg .r.in .e{color:var(--muted)} .ldg .r.in .e::before{content:"+"}
+.ldg .r.bad .e,.ldg .r.bad .amt{color:var(--red)} .ldg .r.bad .e::before{content:"✕";color:var(--red)}
+.ldg .r.out .e{color:var(--muted)} .ldg .r.out .e::before{content:"→"}
+.ldg .gap{min-height:31px;display:flex;align-items:center;justify-content:center;gap:.6em;color:var(--red);font-size:11.5px;border-bottom:1px solid var(--rule);padding:0 14px;text-align:center;
+  background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 11%,transparent) 0 5px,transparent 5px 10px)}
+.ldg .gap b{font-weight:600}
+.ldg .none{padding:28px 14px;color:var(--faint);font-size:12px;text-align:center}
+.ldg.tall{--m:96px} .ldg.tall .rows{max-height:520px;overflow:auto}
+.pvd-w{padding:12px 14px 14px;border-top:1.5px solid var(--line)}
+.pvd{position:relative;height:12px;border:1.5px solid var(--line);background:repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px 6px)}
+.pvd i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);max-width:100%;transition:width .6s}
+.pvd b{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--ink)}
+.pvd-l{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted)} .pvd-l b{color:var(--ink);font-weight:600}
+.strip .run b{font-weight:600}
+/* audit form */
+.form{display:grid;grid-template-columns:1.3fr 1.3fr 150px auto;gap:14px;align-items:end;margin-top:34px}
+.form label span{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.form input{width:100%;height:44px;border:1.5px solid var(--line);background:var(--bg);font:13px var(--mono);color:var(--ink);padding:0 12px;border-radius:var(--r);outline:none}
+.form input:focus{border-color:var(--accent)} .form input::placeholder{color:var(--faint)}
+.pctin{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);height:44px}
+.pctin input{border:0;height:40px;width:64px;padding:0 4px 0 12px;-moz-appearance:textfield} .pctin input::-webkit-inner-spin-button{display:none}
+.pctin i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;padding-right:10px}
+.form .btn.pri{height:44px}
+.hint{font-size:12px;color:var(--muted);min-height:1.6em;margin-top:10px} .hint.err{color:var(--red)} .hint.ok{color:var(--accent)}
+.try{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--muted);margin-top:4px}
+.try .chip{border:1px solid var(--hair);color:var(--ink)}
+.res{display:grid;grid-template-columns:.85fr 1.15fr;gap:24px;margin-top:28px;align-items:start}
+.sheet{position:relative;padding:20px 20px 18px}
+.sh-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:110px}
+.sh-hd img{width:28px;height:28px;image-rendering:auto;border:1.5px solid var(--line)}
+.sh-hd b{font-size:20px;font-weight:600;letter-spacing:-.02em} .sh-hd .nm{color:var(--muted);font-size:12px}
+.badge{font-size:10.5px;letter-spacing:.06em;padding:.2em .6em;border:1px solid var(--hair);color:var(--muted);white-space:nowrap}
+.badge.on{color:var(--accent);border-color:var(--accent)}
+.stamp{position:absolute;top:16px;right:16px;transform:rotate(-7deg);border:3px double currentColor;padding:.1em .55em .15em;font:700 22px var(--mono);letter-spacing:.04em;color:var(--accent);background:var(--paper)}
+.stamp.short{color:var(--muted)} .stamp.silent{color:var(--red)}
+.kv{margin-top:18px;font-size:13px}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--hair)} .kv div>span{color:var(--muted)} .kv b{font-weight:500;text-align:right}
+.kv b small{color:var(--muted);font-weight:400;margin-left:.5em}
+.sheet .pvd-w{border:0;padding:16px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acts .btn[disabled]{opacity:.45;pointer-events:none}
+/* board */
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;margin-top:30px;font-size:12px;color:var(--muted)}
+.ctrl>div{display:flex;align-items:center;gap:6px} .ctrl .lamp{margin-left:auto}
+.tbl{margin-top:16px;padding:0;overflow:hidden}
+.tbl .hd,.tbl .tr{display:grid;grid-template-columns:30px minmax(120px,1.3fr) 74px 128px 78px 78px 104px 96px;gap:10px;align-items:center;padding:0 16px}
+.tbl .hd{height:34px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);border-bottom:3px double var(--rule)}
+.tbl .tr{min-height:48px;border-bottom:1px solid var(--rule);cursor:pointer;font-size:13px;transition:background .15s}
+.tbl .tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)} .tbl .tr:last-child{border-bottom:0}
+.tbl .n{color:var(--faint)} .tbl .cn b{font-weight:600} .tbl .cn small{display:block;color:var(--muted);font-size:10.5px}
+.tbl .cn .ck{color:var(--accent);margin-left:.35em;font-size:11px}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.mini{display:flex;align-items:center;gap:8px} .mini i{position:relative;flex:1;height:8px;border:1px solid var(--line);display:block}
+.mini i u{position:absolute;left:0;top:0;bottom:0;background:var(--accent);max-width:100%} .mini i s{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed var(--ink)}
+.mini em{font-style:normal;font-size:11.5px;min-width:3.2em;text-align:right}
+.st{justify-self:end;font-size:11px;padding:.18em .6em;border:1.5px solid currentColor;white-space:nowrap}
+.st.kept{color:var(--accent)} .st.short{color:var(--muted)} .st.silent{color:var(--red)}
+.tbl .empty{padding:40px 16px;text-align:center;color:var(--faint);font-size:13px;line-height:1.9}
+/* live log */
+.log.l5 div{grid-template-columns:70px 84px 96px 1fr auto}
+.log .cnn{font-weight:600}
+/* bio scan (preview) */
+.scan{display:grid;grid-template-columns:1fr 40px 1fr;gap:0;align-items:center;margin-top:34px}
+.scan .rows b{width:auto;font-weight:600}
+.scan .arrow{text-align:center;color:var(--faint);font-size:20px}
+.xbio .who{display:flex;align-items:center;gap:10px;font-size:12.5px} .xbio .who i{width:34px;height:34px;background:var(--shadow);display:block;border:1.5px solid var(--line)}
+.xbio .who b{font-weight:600} .xbio p{margin-top:14px;font-size:13.5px;line-height:1.7}
+.xbio mark{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);padding:0 .15em;outline:1.5px dashed var(--accent)}
+@media (max-width:860px){
+  [data-theme=ledger] body::after{display:none} [data-theme=ledger] .hero .wrap{grid-template-columns:1fr}
+  .hero-vis{height:470px!important} .hero-vis .book{width:100%;bottom:0}
+  .form{grid-template-columns:1fr 1fr} .form label:nth-child(1),.form label:nth-child(2){grid-column:1/-1}
+  .res{grid-template-columns:1fr} .ldg.tall{--m:84px} .ldg.tall .r .t{font-size:10.5px} .ldg .r .amt small{display:none}
+  .tbl .hd,.tbl .tr{grid-template-columns:22px minmax(0,1fr) 92px 74px;padding:0 12px}
+  .tbl .hd>:nth-child(3),.tbl .tr>:nth-child(3),.tbl .hd>:nth-child(5),.tbl .tr>:nth-child(5),.tbl .hd>:nth-child(6),.tbl .tr>:nth-child(6),.tbl .hd>:nth-child(7),.tbl .tr>:nth-child(7){display:none}
+  .log.l5 div{grid-template-columns:52px 70px 1fr} .log.l5 div>:nth-child(3),.log.l5 div a{display:none}
+  .scan{grid-template-columns:1fr} .scan .rows b{width:auto;font-weight:600}
+.scan .arrow{transform:rotate(90deg);padding:10px 0}
+  .ctrl .lamp{margin-left:0}
+}
+@media (max-width:520px){ .bk-w{display:none} .form{grid-template-columns:1fr} .form .btn.pri{width:100%;justify-content:center} .sh-hd{padding-right:96px} .stamp{font-size:18px} }
+</style>
+</head>
+<body>
+
+<header class="top" id="top"><div class="wrap">
+  <a class="brand" href="#hero"><canvas id="logo"></canvas>backed</a>
+  <nav class="nav"><a href="#how">how</a><a href="#audit">audit</a><a href="#board">board</a><a href="#live">ledger</a><a href="#token">token</a><a href="#faq">faq</a></nav>
+  <a class="btn" id="buyTop" href="#token">buy</a>
+</div></header>
+
+<section class="hero" id="hero">
+  <canvas class="hero-bg" id="heroBg" style="position:absolute;inset:0;width:100%;height:100%;z-index:0"></canvas>
+  <div class="wrap">
+    <div>
+      <div class="prompt"><span>anon@backed ~ %</span> <span class="cmd" id="typed"></span><span class="cur"></span></div>
+      <h1>they promised buybacks. here's the <b>ledger.</b></h1>
+      <p class="lede">Add a coin, its fee wallet and what it promised. BACKED reads the chain and writes every buyback and burn into a public ledger, tx by tx. When the buybacks stop, the gap shows.</p>
+      <div class="ctas"><a class="btn pri" href="#audit">audit a coin →</a><a class="btn" href="#board">see the board</a></div>
+      <div class="ca"><span>ca</span><code id="ca">posted here and on X at launch</code><button class="chip" id="copy" hidden>copy</button></div>
+    </div>
+    <div class="hero-vis" id="heroVis">
+      <div class="book">
+        <div class="bk-hd"><span><b>ledger</b> · <span id="hSym">$KIRA</span><span class="bk-w" id="hW"> · fee wallet 7xKp…q9Ta</span></span><span class="lamp" id="hLamp">preview</span></div>
+        <div class="ldg"><div class="cols"><span>time</span><span>entry</span><span class="amt">amount</span><span></span></div><div id="miniLedger"></div></div>
+        <div class="pvd-w"><div class="pvd"><i id="hDone" style="width:31%"></i><b id="hMark" style="left:50%"></b></div>
+          <div class="pvd-l"><span>done <b class="acc" id="hDoneN">31%</b> of fees</span><span>promised <b id="hPromN">50%</b></span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="strip"><div class="run" id="strip"></div></div>
+
+<section class="s pin" id="how"><div class="stick"><div class="wrap">
+  <div class="eyebrow"><b>01</b> · how it works <i></i></div>
+  <h2><span class="pr">%</span>backed audit</h2>
+  <p class="lede">One coin, one wallet, one promise. Five things happen, in order, every time.</p>
+  <div class="steps">
+    <ol class="steplist" id="steplist">
+      <li><b>01</b>you add a coin, its fee wallet and what it promised</li>
+      <li><b>02</b>the project signs with that wallet, or doesn't</li>
+      <li><b>03</b>backed reads every fee in, swap in and burn</li>
+      <li><b>04</b>dexscreener puts a dollar value on it</li>
+      <li><b>05</b>promised vs done goes on the board, gaps in red</li>
+    </ol>
+    <div class="term"><div class="bar"><i></i><i></i><i></i><span>backed — zsh</span></div>
+      <div class="body" id="stepterm">
+        <div class="ln"><span class="mut">anon@backed ~ %</span> backed audit 7xKp…pump --wallet Fe9v…m2Lq --promise 50%</div>
+        <div class="ln"><span class="ok">✓</span> wallet signed · <span class="acc">confirmed by project</span></div>
+        <div class="ln"><span class="ok">✓</span> 214 txs read · 31 fee claims · 12 buybacks · 4 burns</div>
+        <div class="ln"><span class="ok">✓</span> priced on dexscreener · 1 sol = $196.40</div>
+        <div class="ln"><span class="ok">✓</span> done 31% of 50% · <span class="red">1 gap</span> · ledger written</div>
+      </div></div>
+  </div>
+  <div class="meter">step <span id="stepn">0</span> / 5</div>
+</div></div></section>
+
+<section class="s" id="audit"><div class="wrap">
+  <div class="eyebrow"><b>02</b> · audit <i></i></div>
+  <h2><span class="pr">%</span>backed audit &lt;ca&gt;</h2>
+  <p class="lede">Paste a coin and the wallet its fees land in. You get every buyback, burn and sell straight from the chain, with the tx. <span class="lamp live" id="aLamp">live</span></p>
+  <div class="card form" id="form">
+    <label><span>coin · ca</span><input id="fCa" placeholder="paste the coin's address" autocomplete="off" spellcheck="false"></label>
+    <label><span>fee wallet · where the fees land</span><input id="fW" placeholder="the wallet that should buy back" autocomplete="off" spellcheck="false"></label>
+    <label><span>promised</span><div class="pctin"><input id="fP" type="number" min="1" max="100" value="50" inputmode="numeric"><i>% of fees</i></div></label>
+    <button class="btn pri" id="goAudit">audit →</button>
+  </div>
+  <div class="hint" id="fHint"></div>
+  <div class="try" id="tryRow"></div>
+  <div class="res" id="res" hidden>
+    <div class="card sheet">
+      <div class="sh-hd"><img id="rImg" alt="" hidden><b id="rSym"></b><span class="nm" id="rName"></span><span class="badge" id="rConf"></span></div>
+      <div class="stamp" id="rStamp">kept.</div>
+      <div class="kv" id="rKv"></div>
+      <div class="pvd-w"><div class="pvd"><i id="rDone"></i><b id="rMark"></b></div>
+        <div class="pvd-l"><span>done <b class="acc" id="rDoneN"></b></span><span>promised <b id="rPromN"></b></span></div></div>
+      <div class="acts">
+        <button class="btn" id="toBoard">put it on the board</button>
+        <button class="btn" id="signBtn">sign as the project</button>
+        <button class="chip" id="shareBtn">copy link</button>
+      </div>
+      <div class="hint" id="actHint"></div>
+    </div>
+    <div class="book">
+      <div class="bk-hd"><span><b>ledger</b> · <span id="lSym"></span></span><span class="mut" id="lMeta"></span></div>
+      <div class="ldg tall"><div class="cols"><span>time</span><span>entry</span><span class="amt">amount</span><span></span></div><div class="rows" id="fullLedger"></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="s" id="board"><div class="wrap">
+  <div class="eyebrow"><b>03</b> · the board <i></i></div>
+  <h2><span class="pr">%</span>backed board</h2>
+  <p class="lede">Every coin anyone added, ranked. The board refreshes itself every few minutes, straight from the chain.</p>
+  <div class="ctrl">
+    <div><span>sort</span><button class="chip on" data-sort="b7">bought back 7d</button><button class="chip" data-sort="kept">kept the promise</button><button class="chip" data-sort="silent">gone silent</button></div>
+    <div><span>silent after</span><button class="chip" data-h="6">6h</button><button class="chip on" data-h="12">12h</button><button class="chip" data-h="24">24h</button></div>
+    <span class="lamp" id="bLamp">preview</span>
+  </div>
+  <div class="card tbl">
+    <div class="hd"><span>#</span><span>coin</span><span>promised</span><span>done</span><span class="num">24h</span><span class="num">7d</span><span>last buyback</span><span style="text-align:right">status</span></div>
+    <div id="boardRows"></div>
+  </div>
+</div></section>
+
+<section class="s" id="live"><div class="wrap">
+  <div class="eyebrow"><b>04</b> · the ledger <i></i></div>
+  <h2><span class="pr">%</span>tail -f backed.log</h2>
+  <p class="lede">The latest lines from every coin on the board. <span class="lamp" id="lLamp">preview</span></p>
+  <div class="grid g3" style="margin-top:34px">
+    <div class="card lift stat"><div class="k">coins on the board</div><div class="v" id="sCoins">0</div></div>
+    <div class="card lift stat"><div class="k">bought back · 24h</div><div class="v acc" id="sBack">0</div></div>
+    <div class="card lift stat"><div class="k">gone silent</div><div class="v red" id="sSilent">0</div></div>
+  </div>
+  <div class="card" style="margin-top:22px"><div class="log l5" id="log"></div></div>
+</div></section>
+
+<section class="s" id="scan"><div class="wrap">
+  <div class="eyebrow"><b>05</b> · bio scan <span class="tag">preview</span> <i></i></div>
+  <h2><span class="pr">%</span>backed scan --bio</h2>
+  <p class="lede">Every tech coin writes its buyback in the bio. Next, BACKED reads it for you and puts it next to the ledger. Today the promise is typed in when a coin is added, and the project can sign it.</p>
+  <div class="scan">
+    <div class="card xbio"><div class="who"><i></i><div><b>kira</b> <span class="mut">@kira_sol</span></div></div>
+      <p>onchain agents for the trenches. <mark>50% of all creator fees buy back and burn $KIRA</mark>, every day. ca below.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="rows">
+      <div><span class="mut" style="width:8em">promise</span><b class="acc">50% of fees</b></div>
+      <div><span class="mut" style="width:8em">ledger says</span>31% · 1 gap</div>
+      <div><span class="mut" style="width:8em">verdict</span><span class="red">short.</span></div></div>
+      <div class="mut" style="font-size:11px;margin-top:12px">illustration · not live yet</div></div>
+  </div>
+</div></section>
+
+<section class="s" id="token"><div class="wrap">
+  <div class="eyebrow"><b>06</b> · token <i></i></div>
+  <h2><span class="pr">%</span>backed token</h2>
+  <p class="lede">$BACKED is row one on its own board. Half the creator fees buy it back, and you can check every one of them right here.</p>
+  <div class="split"><div style="flex:50;--c:var(--accent)"></div><div style="flex:50;--c:var(--faint)"></div></div>
+  <div class="rows"><div><b class="acc">50%</b>buyback $BACKED · on its own ledger, open to anyone</div><div><b>50%</b>keeping the ledger running · rpc, servers, the board</div></div>
+  <div class="grid g2" style="margin-top:40px;align-items:start">
+    <div class="card"><div class="rows">
+      <div><span class="mut" style="width:9em">ticker</span>$BACKED</div><div><span class="mut" style="width:9em">chain</span>solana · raydium launchlab</div>
+      <div><span class="mut" style="width:9em">supply</span>1,000,000,000</div><div><span class="mut" style="width:9em">fee wallet</span><span id="tFee">posted at launch</span></div></div>
+      <div class="ctas"><a class="btn pri" id="buy" href="#">buy on raydium</a><a class="btn" id="xlink" href="#">follow on X</a></div></div>
+    <div class="card"><div class="mut" style="font-size:12px"># backed audit $BACKED</div>
+      <p style="margin:12px 0 0;font-size:14px;line-height:1.7">Same rules as every coin. If $BACKED stops buying back, the gap shows on this page first.</p>
+      <div class="ctas"><button class="btn" id="selfAudit">audit $BACKED</button></div></div>
+  </div>
+</div></section>
+
+<section class="s" id="faq"><div class="wrap">
+  <div class="eyebrow"><b>07</b> · faq <i></i></div>
+  <h2><span class="pr">%</span>man backed</h2>
+  <div class="man" style="margin-top:28px">
+    <details open><summary>is this financial advice?</summary><p>No. BACKED shows what a wallet did on-chain. A kept promise today says nothing about tomorrow, and it never says buy.</p></details>
+    <details><summary>where do the numbers come from?</summary><p>Every transaction of the wallet on the ledger, read from Solana RPC. A buyback is a swap into the coin paid with SOL or USDC, a burn is a token burn or a send to the incinerator, fees in are SOL claimed from pump.fun, LaunchLab, Raydium or Meteora. Dollar values come from DexScreener at today's price.</p></details>
+    <details><summary>what's live and what's preview?</summary><p>Live: adding coins, project signatures, reading fees, buybacks, burns and sells, dollar values, the board and the silent flag. Preview: reading the promise straight from the X bio. Anything shown as preview is labeled.</p></details>
+    <details><summary>who decides what a coin promised?</summary><p>Whoever adds the coin types it in. If the project signs a message with the wallet on the ledger, the row says confirmed by project. An unconfirmed coin can be replaced by the project signing its own.</p></details>
+    <details><summary>what can't it see?</summary><p>Buybacks made from a different wallet than the one on the ledger, and anything off-chain. Each audit reads the wallet's most recent transactions; the ledger shows how far back it goes.</p></details>
+    <details><summary>do I need a wallet?</summary><p>No. Reading and adding coins needs nothing. Only a project signing needs its wallet, and it signs a plain message, never a transaction. Never paste a seed phrase or private key anywhere.</p></details>
+    <details><summary>will backed DM me?</summary><p>Never. Anyone who does is not us.</p></details>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="big">show me the <b>buyback.</b><span class="cur"></span></div>
+  <div class="ctas"><a class="btn pri" href="#audit">audit a coin</a></div>
+  <div class="fine"><span>$BACKED · solana · raydium launchlab</span><span>not financial advice</span><span id="cafoot"></span></div>
+</div></footer>
+
+<script>
+/* termkit.js: pixel objects, long shadow, LED text. Shared by graphics.html and the site. */
+const TK = (() => {
+  const THEMES = {
+    paper: { bg:"#f0e7d8", shadow:"#dcd2bf", ink:"#2b2a26", muted:"#8b8474", accent:"#2f9e4f", red:"#c9452e", card:"#f8f3ea", line:"#3a372f",
+      outline:"#2e2a23", body:"#ece2c9", hi:"#faf5e8", shade:"#cdbf9f", dark:"#a39372", screen:"#16211a", glare:"#24372b", glow:"#45e07f", led:"#45e07f", slot:"#4a4337", glowBlur:0 },
+    phosphor: { bg:"#050806", shadow:"#020302", ink:"#d6ffe2", muted:"#5d8a6b", accent:"#4cf28d", red:"#ff3b30", card:"#0b120d", line:"#1f3b29",
+      outline:"#0d0f0c", body:"#e6dcc0", hi:"#f6f0de", shade:"#c4b693", dark:"#9a8a68", screen:"#0b1a10", glare:"#173323", glow:"#5cff9a", led:"#5cff9a", slot:"#3b352a", glowBlur:.9 },
+    graphite: { bg:"#131210", shadow:"#0a0908", ink:"#efe7d8", muted:"#6f6a60", accent:"#efe7d8", red:"#e0533d", card:"#1a1916", line:"#33302a",
+      outline:"#0a0908", body:"#ece4d3", hi:"#faf6ec", shade:"#c9bfa9", dark:"#9d927b", screen:"#1b1a17", glare:"#2b2925", glow:"#efe7d8", led:"#7fe0a0", slot:"#3d3a33", glowBlur:.5 },
+    // BACKED: ledger-book paper. sage page, bottle-green cover, blue ledger ink, red only for gaps.
+    ledger: { bg:"#e5ebdd", shadow:"#cfd7c5", ink:"#1f2722", muted:"#6d786c", accent:"#2446a3", red:"#c23a2b", card:"#eef2e7", line:"#2d3630",
+      outline:"#1b221d", body:"#f4f6ee", hi:"#fdfef9", shade:"#d2dacb", dark:"#5b6657", screen:"#2c4b3e", glare:"#3a5d4e", glow:"#2446a3", led:"#2446a3", slot:"#1e3529", glowBlur:0 },
+  };
+
+  // 3x5 pixel font (M, N, W wider). Rows top to bottom.
+  const FONT = {
+    A:["010","101","111","101","101"],B:["110","101","110","101","110"],C:["011","100","100","100","011"],D:["110","101","101","101","110"],
+    E:["111","100","110","100","111"],F:["111","100","110","100","100"],G:["011","100","101","101","011"],H:["101","101","111","101","101"],
+    I:["111","010","010","010","111"],J:["001","001","001","101","010"],K:["101","101","110","101","101"],L:["100","100","100","100","111"],
+    M:["10001","11011","10101","10001","10001"],N:["1001","1101","1011","1001","1001"],O:["010","101","101","101","010"],P:["110","101","110","100","100"],
+    Q:["010","101","101","110","011"],R:["110","101","110","101","101"],S:["011","100","010","001","110"],T:["111","010","010","010","010"],
+    U:["101","101","101","101","111"],V:["101","101","101","101","010"],W:["10001","10001","10101","11011","10001"],X:["101","101","010","101","101"],
+    Y:["101","101","010","010","010"],Z:["111","001","010","100","111"],
+    0:["111","101","101","101","111"],1:["010","110","010","010","111"],2:["110","001","010","100","111"],3:["110","001","010","001","110"],
+    4:["101","101","111","001","001"],5:["111","100","110","001","110"],6:["011","100","111","101","111"],7:["111","001","010","010","010"],
+    8:["111","101","111","101","111"],9:["111","101","111","001","110"]," ":["0","0","0","0","0"],"-":["000","000","111","000","000"],
+    ".":["0","0","0","0","1"],"+":["000","010","111","010","000"],"%":["101","001","010","100","101"],">":["100","010","001","010","100"],"_":["000","000","000","000","111"],
+  };
+  const glyph = ch => FONT[ch.toUpperCase()] || FONT[" "];
+  const textWidth = (s, k = 1) => [...s].reduce((w, ch, i) => w + glyph(ch)[0].length * k + (i ? k : 0), 0);
+
+  function Grid(w, h) {
+    const c = new Array(w * h).fill(null);
+    return {
+      w, h, c,
+      get(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? null : c[y * w + x]; },
+      set(x, y, v) { if (x >= 0 && y >= 0 && x < w && y < h) c[y * w + x] = v; },
+      rect(x, y, rw, rh, v) { for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) this.set(x + i, y + j, v); },
+      text(s, x, y, v, k = 1) {
+        let cx = x;
+        for (const ch of s) { const g = glyph(ch);
+          g.forEach((row, j) => [...row].forEach((b, i) => { if (b === "1") this.rect(cx + i * k, y + j * k, k, k, v); }));
+          cx += g[0].length * k + k; }
+      },
+      outline(v = "outline") { // 1-cell outline around everything that is filled
+        const add = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+          if (!this.get(x, y) && (this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1) || this.get(x, y + 1))) add.push([x, y]);
+        add.forEach(([x, y]) => this.set(x, y, v));
+      },
+    };
+  }
+
+  // ---------- Objects. Each returns a Grid of palette keys. Build inside a 1-cell margin, then outline. ----------
+  const OBJECTS = {
+    computer({ ticker = "" } = {}) {
+      const t = ticker.replace(/^\$/, "").toUpperCase();
+      const k = t.length <= 4 ? 2 : 1;
+      const tw = textWidth(t, k);
+      const sw = Math.max(24, tw + 8);                    // screen width grows with the ticker
+      const sh = Math.max(16, Math.round(sw * .52));      // and keeps a CRT-ish ratio
+      const mw = sw + 10, mh = sh + 13;                   // monitor housing
+      const W = mw + 6, H = mh + 18, g = Grid(W, H);
+      const mx = 3, my = 1, sx = mx + 4, sy = my + 3;
+      // monitor housing
+      g.rect(mx, my, mw, mh, "body"); g.set(mx, my, null); g.set(mx + mw - 1, my, null);
+      g.rect(mx + 1, my + 1, mw - 2, 1, "hi"); g.rect(mx + 1, my + 1, 1, mh - 3, "hi");
+      g.rect(mx + mw - 2, my + 1, 1, mh - 2, "shade"); g.rect(mx + 1, my + mh - 2, mw - 2, 1, "shade");
+      // bezel + screen
+      g.rect(sx - 1, sy - 1, sw + 2, sh + 2, "shade"); g.rect(sx - 1, sy - 1, sw + 2, 1, "dark"); g.rect(sx - 1, sy - 1, 1, sh + 2, "dark");
+      g.rect(sx, sy, sw, sh, "screen");
+      [[sx, sy], [sx + sw - 1, sy], [sx, sy + sh - 1], [sx + sw - 1, sy + sh - 1]].forEach(([x, y]) => g.set(x, y, "shade"));
+      // screen content: ticker, then a prompt (big ticker) or a little bar chart (long ticker)
+      const th = 5 * k, ty = sy + Math.max(2, Math.floor((sh - th - 5) / 2));
+      g.text(t, sx + Math.floor((sw - tw) / 2), ty, "glow", k);
+      const by = sy + sh - 3;
+      if (k === 2) { g.set(sx + 3, by - 1, "glow"); g.set(sx + 4, by, "glow"); g.set(sx + 3, by + 1, "glow"); g.rect(sx + 6, by + 1, 3, 1, "glow"); }
+      else { [1, 2, 1, 3, 2, 3, 2, 4, 3, 4].forEach((b, i) => g.rect(sx + Math.floor((sw - 19) / 2) + i * 2, by + 2 - b, 1, b, i === 4 ? "red" : "glow")); }
+      // front panel
+      const py = my + mh - 5;
+      g.rect(mx + 4, py, 2, 1, "led"); g.set(mx + 7, py, "red");
+      const fw = Math.min(12, mw - 16); g.rect(mx + mw - 4 - fw, py, fw, 1, "slot"); g.rect(mx + mw - 4 - fw, py + 1, fw, 1, "hi");
+      // neck (3 rows so the outlines of monitor and keyboard stay separate)
+      const ny = my + mh, nx = mx + Math.floor(mw / 2) - 6;
+      g.rect(nx, ny, 12, 3, "shade"); g.rect(nx, ny, 12, 1, "dark");
+      // keyboard slab
+      const kx = 1, kw = W - 2, ky = ny + 3, kh = 10;
+      g.rect(kx, ky, kw, kh, "body"); g.set(kx, ky, null); g.set(kx + kw - 1, ky, null);
+      g.rect(kx + 1, ky + 1, kw - 2, 1, "hi"); g.rect(kx + 1, ky + kh - 1, kw - 2, 1, "shade");
+      const k0 = kx + 3 + ((kw - 6) % 2 ? 1 : 0), k1 = kx + kw - 3;
+      for (let x = k0; x < k1; x += 2) { g.set(x, ky + 3, "dark"); g.set(x, ky + 5, "dark"); }
+      const mid = kx + Math.floor(kw / 2);
+      for (let x = k0; x < k1; x += 2) if (x < mid - 9 || x > mid + 8) g.set(x, ky + 7, "dark");
+      g.rect(mid - 8, ky + 7, 16, 1, "dark");
+      g.outline();
+      return g;
+    },
+    // Example of a custom object: a framed token with a halo. Copy this pattern for new narratives.
+    frame({ ticker = "" } = {}) {
+      const g = Grid(30, 38), t = ticker.replace(/^\$/, "").toUpperCase().slice(0, 1);
+      g.rect(2, 8, 26, 28, "body"); g.rect(3, 9, 24, 1, "hi"); g.rect(3, 9, 1, 26, "hi"); g.rect(26, 9, 1, 26, "shade"); g.rect(3, 34, 24, 1, "shade");
+      g.rect(6, 12, 18, 20, "screen");
+      g.rect(10, 16, 10, 12, "shade"); g.rect(9, 17, 12, 10, "shade"); g.rect(11, 17, 8, 10, "body"); g.rect(10, 18, 10, 8, "body");
+      g.text(t, 14, 20, "dark");
+      g.outline();
+      // details drawn after the outline stay thin: a halo ring floating above
+      g.rect(11, 1, 8, 1, "hi"); g.rect(8, 2, 3, 1, "hi"); g.rect(19, 2, 3, 1, "hi"); g.set(7, 3, "hi"); g.set(22, 3, "shade");
+      g.rect(8, 4, 3, 1, "shade"); g.rect(19, 4, 3, 1, "shade"); g.rect(11, 5, 8, 1, "shade");
+      return g;
+    },
+    // BACKED: an open ledger. verified rows get a blue check, one row on the right page is a red gap.
+    ledger() {
+      const g = Grid(46, 31);
+      // cover boards (bottle green) with leather corners
+      g.rect(1, 4, 44, 26, "screen"); [[1, 4], [44, 4], [1, 29], [44, 29]].forEach(([x, y]) => g.set(x, y, null));
+      g.rect(2, 29, 42, 1, "slot");
+      [[2, 28], [2, 27], [3, 28], [43, 28], [43, 27], [42, 28]].forEach(([x, y]) => g.set(x, y, "slot"));
+      // page block edges under each page
+      g.rect(3, 26, 19, 1, "hi"); g.rect(3, 27, 19, 1, "shade");
+      g.rect(24, 26, 19, 1, "hi"); g.rect(24, 27, 19, 1, "shade");
+      // pages
+      g.rect(3, 1, 19, 25, "body"); g.rect(24, 1, 19, 25, "body");
+      // gutter, pages dip into it at the top
+      g.rect(22, 2, 2, 26, "dark");
+      [[20, 1], [21, 1], [24, 1], [25, 1]].forEach(([x, y]) => g.set(x, y, null));
+      // light and shade: hi top-left, shade bottom-right and into the gutter
+      g.rect(3, 1, 17, 1, "hi"); g.rect(3, 1, 1, 25, "hi"); g.rect(26, 1, 17, 1, "hi");
+      g.rect(21, 2, 1, 24, "shade"); g.rect(24, 2, 1, 24, "shade"); g.rect(42, 1, 1, 25, "shade");
+      g.rect(4, 25, 17, 1, "shade"); g.rect(25, 25, 17, 1, "shade");
+      // ruling: header bar, double rule, money column, row rules
+      for (const o of [0, 21]) {
+        g.rect(5 + o, 3, o ? 5 : 7, 1, "dark"); g.rect(o ? 32 : 13, 3, o ? 6 : 4, 1, "shade");
+        g.rect(4 + o, 5, 17, 1, "dark");
+        g.rect(14 + o, 6, 1, 17, "shade");
+        [10, 14, 18, 22].forEach(y => g.rect(4 + o, y, 16, 1, "shade"));
+      }
+      // entries: date, description, check (blue). right page row 3 is the gap (red dashes, no check)
+      const row = (o, y, len, gap) => {
+        if (gap) { for (let x = 5 + o; x <= 19 + o; x += 2) g.set(x, y, "red"); return; }
+        g.rect(5 + o, y, 2, 1, "dark"); g.rect(8 + o, y, len, 1, "dark");
+        g.set(19 + o, y - 1, "glow"); g.set(16 + o, y, "glow"); g.set(18 + o, y, "glow"); g.set(17 + o, y + 1, "glow");
+      };
+      [[8, 4], [12, 3], [16, 5], [20, 4]].forEach(([y, l]) => row(0, y, l));
+      [[8, 5], [12, 4], [16, 0, 1], [20, 3]].forEach(([y, l, gap]) => row(21, y, l, gap));
+      g.outline();
+      return g;
+    },
+  };
+
+  // ---------- Rendering ----------
+  function draw(ctx, grid, o) {
+    const th = typeof o.theme === "string" ? THEMES[o.theme] : o.theme;
+    const cell = o.cell, ox = Math.round(o.x), oy = Math.round(o.y);
+    if (o.shadow !== false) {
+      const len = o.shadowLen ?? 2000, dir = o.shadowDir ?? [1, 1];
+      const sil = document.createElement("canvas"); sil.width = grid.w * cell; sil.height = grid.h * cell;
+      const s = sil.getContext("2d"); s.fillStyle = o.shadowColor || th.shadow;
+      for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) if (grid.get(x, y)) s.fillRect(x * cell, y * cell, cell, cell);
+      for (let i = 1; i <= len; i++) ctx.drawImage(sil, ox + dir[0] * i, oy + dir[1] * i);
+    }
+    for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
+      const v = grid.get(x, y); if (!v) continue;
+      ctx.fillStyle = th[v] || v;
+      const glowing = (v === "glow" || v === "led") && th.glowBlur;
+      if (glowing) { ctx.shadowColor = th[v]; ctx.shadowBlur = cell * 2.2 * th.glowBlur; } else ctx.shadowBlur = 0;
+      ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    }
+    ctx.shadowBlur = 0;
+    return { w: grid.w * cell, h: grid.h * cell };
+  }
+
+  // Big LED-matrix text (WIM-style). Square dots with a gap, optional glow.
+  function led(ctx, s, o) {
+    const k = o.cell, gap = o.gap ?? Math.max(1, Math.round(k * .18));
+    let cx = o.x;
+    ctx.fillStyle = o.color; ctx.shadowColor = o.color; ctx.shadowBlur = o.glow ? k * 1.4 : 0;
+    for (const ch of s.toUpperCase()) { const g = glyph(ch);
+      g.forEach((row, j) => [...row].forEach((b, i) => {
+        const sub = o.sub ?? 2; // each font pixel is drawn as sub×sub dots
+        if (b === "1") for (let a = 0; a < sub; a++) for (let c = 0; c < sub; c++)
+          ctx.fillRect(cx + (i * sub + c) * k, o.y + (j * sub + a) * k, k - gap, k - gap);
+        else if (o.dim) { ctx.save(); ctx.globalAlpha = .07; ctx.shadowBlur = 0;
+          for (let a = 0; a < sub; a++) for (let c = 0; c < sub; c++) ctx.fillRect(cx + (i * sub + c) * k, o.y + (j * sub + a) * k, k - gap, k - gap); ctx.restore(); }
+      }));
+      cx += (g[0].length + 1) * (o.sub ?? 2) * k; }
+    ctx.shadowBlur = 0;
+    return cx - o.x;
+  }
+
+  // Fit a canvas to an element at device pixel ratio and return a ctx in CSS pixels.
+  function canvasFor(el) {
+    const c = document.createElement("canvas"), r = el.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+    c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated";
+    el.prepend(c); const ctx = c.getContext("2d"); ctx.scale(d, d); ctx.imageSmoothingEnabled = false; return ctx;
+  }
+
+  return { THEMES, FONT, OBJECTS, Grid, draw, led, canvasFor, textWidth };
+})();
+if (typeof module !== "undefined") module.exports = TK;
+</script>
+<script>
+const CONFIG = {
+  ca: "",            // $BACKED mint, set at launch
+  feeWallet: "",     // the wallet $BACKED's creator fees land in
+  x: "https://x.com/",
+  ticker: "$BACKED", object: "ledger", theme: document.documentElement.dataset.theme,
+  api: "/api", promisePct: 50,
+};
+const T = TK.THEMES[CONFIG.theme];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const NOW = () => Date.now() / 1000;
+let SILENT_H = 12, SORT = "b7", BOARD = null, PREVIEW = true;
+
+// ---------- formatting ----------
+const short = a => a ? a.slice(0, 4) + "…" + a.slice(-4) : "";
+const fmtN = n => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(1) + "b" : a >= 1e6 ? (n / 1e6).toFixed(1) + "m" : a >= 1e3 ? (n / 1e3).toFixed(1) + "k" : a >= 1 ? n.toFixed(0) : n.toFixed(2); };
+const fmtSol = n => (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + " sol";
+const fmtUsd = n => n == null || !isFinite(n) ? "" : "$" + (n >= 1e6 ? (n / 1e6).toFixed(2) + "m" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : Math.round(n).toLocaleString("en-US"));
+const fmtH = h => h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : h < 48 ? Math.round(h) + "h" : Math.round(h / 24) + "d";
+const ago = t => t ? fmtH((NOW() - t) / 3600) + " ago" : "never";
+const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const when = (t, long) => { const d = new Date(t * 1000), hm = d.toTimeString().slice(0, 5); return NOW() - t < 86400 && !long ? hm : `${MON[d.getMonth()]} ${d.getDate()} ${hm}`; };
+const sym = c => c?.market?.symbol ? "$" + c.market.symbol.toUpperCase() : short(c?.ca);
+const pctTxt = s => s == null ? "–" : s > 100 ? ">100%" : Math.round(s) + "%";
+
+// ---------- CA, buy links, X ----------
+const buyUrl = ca => "https://raydium.io/launchpad/token/?mint=" + ca;
+if (CONFIG.ca) { $("#ca").textContent = CONFIG.ca; $("#copy").hidden = false; $("#cafoot").textContent = "ca " + CONFIG.ca;
+  $("#copy").onclick = () => navigator.clipboard.writeText(CONFIG.ca).then(() => $("#copy").textContent = "copied").catch(() => {});
+  ["#buy", "#buyTop"].forEach(s => $(s).href = buyUrl(CONFIG.ca)); }
+else { $("#buy").removeAttribute("href"); $("#buy").textContent = "live at launch"; $("#buy").style.opacity = .6; }
+if (CONFIG.feeWallet) $("#tFee").textContent = short(CONFIG.feeWallet);
+$("#xlink").href = CONFIG.x;
+
+// ---------- pixel object: logo + hero ----------
+{ const g = TK.OBJECTS[CONFIG.object]({ ticker: CONFIG.ticker }), c = $("#logo"), k = 2;
+  c.width = g.w * k; c.height = g.h * k; TK.draw(c.getContext("2d"), g, { theme: T, cell: k, x: 0, y: 0, shadow: false });
+  c.style.width = Math.round(26 * g.w / g.h) + "px"; c.style.height = "26px"; }
+function drawHero() {
+  const hero = $("#hero"), c = $("#heroBg"), d = devicePixelRatio || 1, r = hero.getBoundingClientRect(), a = $("#heroVis").getBoundingClientRect();
+  c.width = r.width * d; c.height = r.height * d; const x = c.getContext("2d"); x.scale(d, d); x.imageSmoothingEnabled = false;
+  const g = TK.OBJECTS[CONFIG.object]({ ticker: CONFIG.ticker });
+  const cell = Math.max(3, Math.floor(Math.min(a.width * .9 / g.w, a.height * .6 / g.h)));
+  TK.draw(x, g, { theme: T, cell, x: a.left - r.left + (a.width - g.w * cell) * .1, y: a.top - r.top + (a.height - g.h * cell) * .04, shadowLen: 1600 });
+}
+drawHero(); addEventListener("resize", drawHero); document.fonts.ready.then(drawHero);
+{ const cmd = "backed audit --live", el = $("#typed"); if (reduce) el.textContent = cmd;
+  else { let i = 0; const t = setInterval(() => { el.textContent = cmd.slice(0, ++i); if (i >= cmd.length) clearInterval(t); }, 70); } }
+
+// ---------- the ledger: rows with gaps where the buybacks stopped ----------
+function withGaps(entries, H, limit = 99) {
+  const rows = [], sorted = [...entries].sort((a, b) => b.t - a.t);
+  let prev = null;
+  if (!sorted.some(e => e.k === "buyback")) rows.push({ gap: "no buyback in this window" });
+  for (const e of sorted) {
+    if (e.k === "buyback") {
+      const d = ((prev ?? NOW()) - e.t) / 3600;
+      if (d > H) rows.push({ gap: prev == null ? `${fmtH(d)} and counting` : `no buyback for ${fmtH(d)}` });
+      prev = e.t;
+    }
+    rows.push(e);
+  }
+  return rows.slice(0, limit);
+}
+const KIND = { buyback: ["ok", "buyback"], burn: ["ok", "burn"], fees: ["in", "fees in"], in: ["in", "sol in"], sold: ["bad", "sold"], out: ["out", "sent out"] };
+function rowHtml(e, c, wide) {
+  if (e.gap) return `<div class="gap"><b>gap</b> · ${esc(e.gap)}</div>`;
+  const [cls, label] = KIND[e.k] || ["", e.k], tk = c?.market?.symbol ? c.market.symbol.toUpperCase() : "tokens", su = c?.market?.solUsd, pu = c?.market?.priceUsd;
+  let amt = "", sub = "";
+  if (e.k === "buyback") { amt = e.sol ? fmtSol(e.sol) : fmtUsd(e.usdc) + " usdc"; if (wide && su) sub = fmtUsd((e.sol || 0) * su + (e.usdc || 0)); }
+  else if (e.k === "burn") { amt = fmtN(e.tokens) + " " + tk; if (wide && pu) sub = fmtUsd(e.tokens * pu); }
+  else if (e.k === "fees" || e.k === "in") { amt = "+" + fmtSol(e.sol); if (wide && su) sub = fmtUsd(e.sol * su); }
+  else if (e.k === "sold") { amt = "-" + fmtN(e.tokens) + " " + tk; if (wide) sub = "+" + fmtSol(e.sol || 0); }
+  else if (e.k === "out") amt = fmtN(e.tokens) + " " + tk;
+  const det = wide && e.k === "buyback" && e.tokens ? `<small>${fmtN(e.tokens)} ${esc(tk)}</small>` : wide && e.via ? `<small>${esc(e.via)}</small>` : "";
+  const href = e.sig && !e.sig.startsWith("pv") ? `https://solscan.io/tx/${e.sig}` : "#";
+  return `<div class="r ${cls}"><span class="t">${when(e.t, wide)}</span><span class="e">${label}${det}</span><span class="amt">${amt}${sub ? `<small>${sub}</small>` : ""}</span><a href="${href}" target="_blank" rel="noopener" title="tx">↗</a></div>`;
+}
+function status(c, H = SILENT_H) {
+  const s = c.summary || {}, gone = s.lastBuy ? (NOW() - s.lastBuy) / 3600 : Infinity, p = c.promise?.pct;
+  if (gone > H) return { k: "silent", label: s.lastBuy ? "silent " + fmtH(gone) : "no buyback" };
+  if (p && s.share != null && s.share < p * .8) return { k: "short", label: "short" };
+  return { k: "kept", label: "kept" };
+}
+
+// ---------- api ----------
+async function api(path, opts = {}, ms = 45000) {
+  const r = await fetch(CONFIG.api + path, { ...opts, signal: AbortSignal.timeout(ms) });
+  const j = await r.json().catch(() => ({ error: "the ledger server didn't answer." }));
+  if (!r.ok) throw Object.assign(new Error(j.error || "something went wrong."), { body: j });
+  return j;
+}
+
+// ---------- preview data (only shown, and labeled, when the board can't be reached) ----------
+const PV = (() => { const n = NOW(), h = 3600, mk = (k, ago, x) => ({ k, t: n - ago * h, sig: "pv" + Math.random().toString(36).slice(2), ...x });
+  const coin = (s, pct, sum, recent, conf) => ({ ca: "pv" + s, wallet: "pvwallet", promise: { pct }, confirmed: conf, market: { symbol: s, solUsd: 196.4, priceUsd: .00042 }, summary: sum, recent });
+  return [
+    coin("KIRA", 50, { b24: 3.5, b7: 21.4, share: 31, lastBuy: n - .4 * h }, [mk("buyback", .4, { sol: 2.1, tokens: 4.1e6 }), mk("fees", .8, { sol: .84, via: "launchlab" }), mk("burn", .82, { tokens: 1.2e6 }), mk("buyback", 15.3, { sol: 1.4, tokens: 2.9e6 }), mk("fees", 16, { sol: 1.1, via: "launchlab" })], true),
+    coin("VOLT", 30, { b24: 6.2, b7: 38.9, share: 34, lastBuy: n - 1.1 * h }, [mk("buyback", 1.1, { sol: 3.3 }), mk("burn", 1.2, { tokens: 12.4e6 })], true),
+    coin("NOVA", 40, { b24: 0, b7: 2.2, share: 6, lastBuy: n - 31 * h }, [mk("fees", 2, { sol: 1.9, via: "pump.fun" }), mk("fees", 9, { sol: 2.4, via: "pump.fun" }), mk("buyback", 31, { sol: 2.2 })], false),
+    coin("PIXEL", 25, { b24: 1.9, b7: 9.8, share: 27, lastBuy: n - 3 * h }, [mk("buyback", 3, { sol: .62 })], false),
+    coin("ORBIT", 50, { b24: 4.1, b7: 26.0, share: 52, lastBuy: n - 2 * h }, [mk("buyback", 2, { sol: 1.05 }), mk("burn", 2.1, { tokens: 3e6 })], true),
+    coin("MOTH", 25, { b24: 0, b7: .9, share: 11, lastBuy: n - 19 * h }, [mk("sold", 5, { tokens: 8e6, sol: 2.2 }), mk("buyback", 19, { sol: .9 })], false),
+    coin("GRAIN", 20, { b24: 2.3, b7: 7.7, share: 22, lastBuy: n - 5 * h }, [mk("buyback", 5, { sol: 1.05 })], false),
+  ]; })();
+
+// ---------- hero card + strip ----------
+function renderHero(coins, live) {
+  const c = [...coins].filter(c => c.summary?.lastBuy).sort((a, b) => b.summary.lastBuy - a.summary.lastBuy)[0] || coins[0];
+  if (!c) return;
+  $("#hSym").textContent = sym(c); $("#hW").textContent = " · fee wallet " + (live ? short(c.wallet) : "7xKp…q9Ta");
+  $("#hLamp").textContent = live ? "live" : "preview"; $("#hLamp").classList.toggle("live", live);
+  $("#miniLedger").innerHTML = withGaps(c.recent || [], SILENT_H, 5).map(e => rowHtml(e, c)).join("");
+  const p = c.promise?.pct || 0, s = c.summary?.share;
+  $("#hDone").style.width = Math.min(100, s || 0) + "%"; $("#hMark").style.left = p + "%";
+  $("#hDoneN").textContent = pctTxt(s); $("#hPromN").textContent = p + "%";
+}
+function renderStrip(coins, live) {
+  const items = coins.map(c => { const st = status(c), s = c.summary || {};
+    return st.k === "silent" ? `<span><b>${esc(sym(c))}</b> <span class="red">${esc(st.label)}</span> <span class="mut">promised ${c.promise?.pct}%</span></span>`
+      : `<span><b>${esc(sym(c))}</b> <span class="acc">bought back ${fmtSol(s.b24 || 0)}</span> <span class="mut">24h · ${ago(s.lastBuy)}</span></span>`; }).join("");
+  $("#strip").innerHTML = Array.from({ length: 2 }, () => (live ? "" : `<span class="mut">preview ·</span>`) + items).join("");
+}
+
+// ---------- board ----------
+function sorted(coins) {
+  const a = [...coins], s = c => c.summary || {};
+  if (SORT === "kept") return a.sort((x, y) => (status(x).k === "silent") - (status(y).k === "silent") || ((s(y).share ?? -1) / (y.promise?.pct || 1)) - ((s(x).share ?? -1) / (x.promise?.pct || 1)));
+  if (SORT === "silent") return a.sort((x, y) => (s(x).lastBuy || 0) - (s(y).lastBuy || 0));
+  return a.sort((x, y) => (s(y).b7 || 0) - (s(x).b7 || 0));
+}
+function renderBoard() {
+  const live = !PREVIEW, coins = live ? BOARD.coins : PV;
+  $("#bLamp").textContent = live ? "live" : "preview"; $("#bLamp").classList.toggle("live", live);
+  if (live && !coins.length) { $("#boardRows").innerHTML = `<div class="empty">no coins on the board yet.<br><span class="acc">audit one above and put it on the board.</span></div>`; return; }
+  $("#boardRows").innerHTML = sorted(coins).map((c, i) => { const s = c.summary || {}, st = status(c), p = c.promise?.pct || 0, su = c.market?.solUsd;
+    return `<div class="tr" data-ca="${esc(c.ca)}"><span class="n">${i + 1}</span>
+      <span class="cn"><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${c.confirmed ? "confirmed by project" : "added by anon"}</small></span>
+      <span>${p}%</span>
+      <span class="mini"><i><u style="width:${Math.min(100, s.share || 0)}%"></u><s style="left:${p}%"></s></i><em>${pctTxt(s.share)}</em></span>
+      <span class="num">${fmtSol(s.b24 || 0).replace(" sol", "")}</span><span class="num" title="${su ? fmtUsd((s.b7 || 0) * su) : ""}">${fmtSol(s.b7 || 0).replace(" sol", "")}</span>
+      <span class="${st.k === "silent" ? "red" : "mut"}">${ago(s.lastBuy)}</span><span class="st ${st.k}">${esc(st.label)}</span></div>`; }).join("");
+  $$("#boardRows .tr").forEach(r => r.onclick = () => { const c = coins.find(c => c.ca === r.dataset.ca); if (!c) return;
+    if (!live) { hint("#fHint", "that's a preview row. paste a real coin above.", "err"); $("#audit").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
+    fill(c.ca, c.wallet, c.promise?.pct); runAudit(); });
+}
+$$("[data-sort]").forEach(b => b.onclick = () => { SORT = b.dataset.sort; $$("[data-sort]").forEach(x => x.classList.toggle("on", x === b)); renderBoard(); });
+$$("[data-h]").forEach(b => b.onclick = () => { SILENT_H = +b.dataset.h; $$("[data-h]").forEach(x => x.classList.toggle("on", x === b)); renderAll(); if (LAST) renderResult(LAST); });
+
+// ---------- live log + stats ----------
+function renderLive() {
+  const live = !PREVIEW, coins = live ? BOARD.coins : PV;
+  const recent = live ? BOARD.recent : coins.flatMap(c => (c.recent || []).map(e => ({ ...e, symbol: c.market.symbol, ca: c.ca }))).sort((a, b) => b.t - a.t);
+  $("#lLamp").textContent = live ? "live" : "preview"; $("#lLamp").classList.toggle("live", live);
+  $("#sCoins").textContent = coins.length;
+  const su = coins.find(c => c.market?.solUsd)?.market.solUsd, b24 = coins.reduce((s, c) => s + (c.summary?.b24 || 0), 0);
+  $("#sBack").innerHTML = fmtSol(b24) + (su ? ` <small class="mut" style="font-size:14px">${fmtUsd(b24 * su)}</small>` : "");
+  $("#sSilent").textContent = coins.filter(c => status(c).k === "silent").length;
+  $("#log").innerHTML = recent.length ? recent.slice(0, 14).map(e => { const c = coins.find(c => c.ca === e.ca), [cls, label] = KIND[e.k] || ["", e.k];
+    const col = cls === "ok" ? "acc" : cls === "bad" ? "red" : "mut", amt = e.k === "burn" || e.k === "out" ? fmtN(e.tokens) + " tokens" : e.k === "sold" ? "-" + fmtN(e.tokens) + " · +" + fmtSol(e.sol || 0) : (e.k === "buyback" ? "" : "+") + fmtSol(e.sol || 0);
+    return `<div><span class="t">${when(e.t)}</span><span class="cnn">$${esc((e.symbol || short(e.ca)).toUpperCase())}</span><span class="${col}">${label}</span><span>${amt}</span><a href="${live ? "https://solscan.io/tx/" + e.sig : "#"}" target="_blank" rel="noopener">${live ? "tx ↗" : "preview"}</a></div>`; }).join("")
+    : `<div><span class="t">--:--</span><span class="mut">empty</span><span></span><span class="mut">the first line shows up when a coin is on the board.</span><span></span></div>`;
+}
+function renderTry() {
+  const coins = PREVIEW ? [] : sorted(BOARD.coins).slice(0, 4);
+  const self = CONFIG.ca && CONFIG.feeWallet ? `<button class="chip" data-self>$BACKED</button>` : "";
+  $("#tryRow").innerHTML = coins.length || self ? `<span>or try one from the board:</span>${self}` + coins.map(c => `<button class="chip" data-ca="${esc(c.ca)}">${esc(sym(c))}</button>`).join("") : "";
+  $$("#tryRow [data-ca]").forEach(b => b.onclick = () => { const c = BOARD.coins.find(c => c.ca === b.dataset.ca); fill(c.ca, c.wallet, c.promise?.pct); runAudit(); });
+  $$("#tryRow [data-self]").forEach(b => b.onclick = selfAudit);
+}
+function renderAll() { const coins = PREVIEW ? PV : BOARD.coins; renderHero(coins.length ? coins : PV, !PREVIEW && coins.length > 0); renderStrip(coins.length ? coins : PV, !PREVIEW && coins.length > 0); renderBoard(); renderLive(); renderTry(); }
+
+async function loadBoard() {
+  try { const b = await api("/board", {}, 30000); if (!b.store) throw new Error("no store"); BOARD = b; PREVIEW = false; }
+  catch { if (!BOARD) PREVIEW = true; }
+  renderAll();
+}
+renderAll(); loadBoard(); setInterval(loadBoard, 60000);
+
+// ---------- audit tool ----------
+let LAST = null;
+const isAddr = s => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s || "");
+function hint(sel, msg, kind = "") { const h = $(sel); h.textContent = msg; h.className = "hint" + (kind ? " " + kind : ""); }
+function fill(ca, w, p) { $("#fCa").value = ca || ""; $("#fW").value = w || ""; if (p) $("#fP").value = p; }
+function readForm() { return { ca: $("#fCa").value.trim(), wallet: $("#fW").value.trim(), pct: Math.max(1, Math.min(100, Math.round(+$("#fP").value || 50))) }; }
+async function runAudit() {
+  const f = readForm();
+  if (!isAddr(f.ca)) return hint("#fHint", "that coin address doesn't look like a solana address.", "err");
+  if (!isAddr(f.wallet)) return hint("#fHint", "paste the wallet the fees land in. you'll find it in the project's docs, or as the creator on the coin page.", "err");
+  hint("#fHint", "reading the wallet's transactions…"); $("#goAudit").disabled = true;
+  try {
+    const r = await api(`/audit?ca=${f.ca}&wallet=${f.wallet}`);
+    const onB = r.onBoard && r.coin;
+    LAST = { ...r, promise: { pct: onB ? r.coin.promise.pct : f.pct }, confirmed: onB ? r.coin.confirmed : false };
+    if (onB) $("#fP").value = r.coin.promise.pct;
+    hint("#fHint", `${r.scanned} transactions read · ${r.entries.length} ledger lines`, "ok");
+    renderResult(LAST);
+    history.replaceState(null, "", `?ca=${f.ca}&w=${f.wallet}&p=${LAST.promise.pct}#audit`);
+    $("#res").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  } catch (e) { hint("#fHint", e.name === "TimeoutError" ? "the chain is slow right now. try again in a minute." : PREVIEW && !BOARD ? "the ledger server isn't reachable from here. open the live site to audit." : e.message, "err"); }
+  finally { $("#goAudit").disabled = false; }
+}
+function renderResult(r) {
+  const c = { ca: r.ca, market: r.market || {}, promise: r.promise, summary: r.summary }, s = r.summary || {}, su = r.market?.solUsd, st = status(c), p = r.promise.pct;
+  $("#res").hidden = false;
+  $("#rSym").textContent = sym(c); $("#rName").textContent = r.market?.name || "";
+  const img = $("#rImg"); if (r.market?.image) { img.src = r.market.image; img.hidden = false; } else img.hidden = true;
+  $("#rConf").textContent = r.confirmed ? "✓ confirmed by project" : r.onBoard ? "on the board · unconfirmed" : "not on the board";
+  $("#rConf").classList.toggle("on", !!r.confirmed);
+  $("#rStamp").textContent = st.k + "."; $("#rStamp").className = "stamp " + st.k;
+  const usd = n => su ? `<small>${fmtUsd(n * su)}</small>` : "";
+  const rows = [
+    ["bought back · 24h", fmtSol(s.b24 || 0) + usd(s.b24 || 0)],
+    ["bought back · 7d", fmtSol(s.b7 || 0) + usd(s.b7 || 0)],
+    ["last buyback", `<span class="${st.k === "silent" ? "red" : ""}">${s.lastBuy ? ago(s.lastBuy) : "none found"}</span>`],
+    ["sol in · fees and transfers", fmtSol(s.solIn || 0)],
+    ["went back into the coin", fmtSol(s.solBack || 0) + ` <small>${pctTxt(s.share)}</small>`],
+    ["burned", s.burned ? fmtN(s.burned) + " " + (r.market?.symbol || "").toUpperCase() + (r.mint?.supply ? ` <small>${(s.burned / r.mint.supply * 100).toFixed(2)}% of supply</small>` : "") : "none"],
+  ];
+  if (s.sells) rows.push(["sold by this wallet", `<span class="red">${s.sells}× · ${fmtSol(s.soldSol || 0)}</span>`]);
+  rows.push(["window", `${r.scanned} txs${r.since ? " · since " + when(r.since, true).slice(0, -6) : ""}${r.complete ? " · full history" : ""}`]);
+  $("#rKv").innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+  $("#rDone").style.width = Math.min(100, s.share || 0) + "%"; $("#rMark").style.left = p + "%";
+  $("#rDoneN").textContent = pctTxt(s.share) + " of sol in"; $("#rPromN").textContent = p + "% of fees";
+  $("#lSym").textContent = sym(c) + " · " + short(r.wallet);
+  $("#lMeta").textContent = r.entries.length + " lines";
+  $("#fullLedger").innerHTML = r.entries.length ? withGaps(r.entries, SILENT_H, 160).map(e => rowHtml(e, c, true)).join("")
+    : `<div class="none">no fees, buybacks or burns for this coin in the wallet's latest transactions.<br>is it the right wallet?</div>`;
+  $("#toBoard").disabled = !!r.onBoard; $("#toBoard").textContent = r.onBoard ? "on the board" : "put it on the board";
+  $("#signBtn").disabled = !!r.confirmed; $("#signBtn").textContent = r.confirmed ? "signed by the project" : "sign as the project";
+  hint("#actHint", "");
+}
+$("#goAudit").onclick = runAudit;
+["#fCa", "#fW", "#fP"].forEach(s => $(s).addEventListener("keydown", e => { if (e.key === "Enter") runAudit(); }));
+$("#shareBtn").onclick = () => navigator.clipboard.writeText(location.href).then(() => $("#shareBtn").textContent = "copied").catch(() => {});
+
+async function addCoin(extra = {}) {
+  const f = readForm();
+  const r = await api("/add", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ca: f.ca, wallet: f.wallet, pct: f.pct, ...extra }) }, 60000);
+  LAST = { ...LAST, ...r, ...r.coin, entries: r.entries, onBoard: true, confirmed: r.coin.confirmed, promise: r.coin.promise, summary: r.coin.summary, market: r.coin.market, mint: r.coin.mint, scanned: r.coin.scanned, since: r.coin.since, complete: r.coin.complete };
+  renderResult(LAST); loadBoard();
+}
+$("#toBoard").onclick = async () => {
+  if (!LAST) return; hint("#actHint", "putting it on the board…");
+  try { await addCoin(); hint("#actHint", "on the board. it refreshes itself from now on.", "ok"); } catch (e) { hint("#actHint", e.message, "err"); }
+};
+// the project proves it controls the wallet by signing a plain message (never a transaction)
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const b58 = bytes => { let n = 0n; for (const b of bytes) n = n * 256n + BigInt(b); let s = ""; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; } for (const b of bytes) { if (b === 0) s = "1" + s; else break; } return s; };
+const provider = () => window.phantom?.solana || window.solflare || window.backpack || window.solana || null;
+$("#signBtn").onclick = async () => {
+  if (!LAST) return; const f = readForm(), p = provider();
+  if (!p) return hint("#actHint", "no solana wallet found. open this page in your wallet's browser to sign.", "err");
+  try {
+    hint("#actHint", "connect the fee wallet and sign the message…");
+    await p.connect(); const pk = p.publicKey?.toString();
+    if (pk !== f.wallet) return hint("#actHint", `connected ${short(pk)}, but the ledger's wallet is ${short(f.wallet)}. switch wallets and try again.`, "err");
+    const ts = Math.floor(Date.now() / 1000);
+    const message = `BACKED · confirm\ncoin: ${f.ca}\nwallet: ${f.wallet}\npromise: ${f.pct}% of fees back into the coin\nts: ${ts}`;
+    const res = await p.signMessage(new TextEncoder().encode(message), "utf8");
+    const sig = res?.signature || res;
+    hint("#actHint", "checking the signature…");
+    await addCoin({ message, signature: b58(sig instanceof Uint8Array ? sig : new Uint8Array(sig)) });
+    hint("#actHint", "signed. this coin now says confirmed by project.", "ok");
+  } catch (e) { hint("#actHint", e?.message || "signing was cancelled.", "err"); }
+};
+function selfAudit() {
+  if (!CONFIG.ca || !CONFIG.feeWallet) { hint("#fHint", "$BACKED's fee wallet is posted at launch.", "err"); $("#audit").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
+  fill(CONFIG.ca, CONFIG.feeWallet, CONFIG.promisePct); runAudit();
+}
+$("#selfAudit").onclick = selfAudit;
+if (!CONFIG.ca || !CONFIG.feeWallet) { $("#selfAudit").textContent = "audit $BACKED · at launch"; $("#selfAudit").style.opacity = .6; }
+{ const q = new URLSearchParams(location.search); if (isAddr(q.get("ca")) && isAddr(q.get("w"))) { fill(q.get("ca"), q.get("w"), +q.get("p") || 50); runAudit(); } }
+
+// ---------- pinned steps ----------
+function steps() { const s = $("#how"), r = s.getBoundingClientRect(), span = r.height - innerHeight;
+  const p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 1, n = innerWidth <= 860 ? 5 : Math.min(5, Math.floor(p * 5.999));
+  $$("#steplist li").forEach((li, i) => li.classList.toggle("on", i < n)); $$("#stepterm .ln").forEach((li, i) => li.classList.toggle("on", i < n)); $("#stepn").textContent = n; }
+addEventListener("scroll", steps, { passive: true }); steps();
+
+// ---------- top bar + active nav ----------
+const secs = $$("section.s");
+addEventListener("scroll", () => { $("#top").classList.toggle("solid", scrollY > 10);
+  const cur = secs.filter(s => s.getBoundingClientRect().top < innerHeight * .4).pop();
+  $$(".nav a").forEach(a => a.classList.toggle("on", !!cur && a.getAttribute("href") === "#" + cur.id)); }, { passive: true });
+</script>
+</body></html>
