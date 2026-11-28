@@ -38,11 +38,14 @@ export function verifySig(message, sigB58, walletB58) {
 export const confirmMessage = (ca, wallet, pct, ts) => `BACKED · confirm\ncoin: ${ca}\nwallet: ${wallet}\npromise: ${pct}% of fees back into the coin\nts: ${ts}`;
 
 // ---------- RPC ----------
-function rpcUrls() {
+// history calls (signatures, old transactions) go to the official RPC first: some free RPCs only keep a short window
+const HISTORY = new Set(["getSignaturesForAddress", "getTransaction"]);
+function rpcUrls(method) {
   const u = [];
   if (process.env.HELIUS_RPC_URL) u.push(process.env.HELIUS_RPC_URL);
   else if (process.env.HELIUS_API_KEY) u.push(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`);
-  u.push("https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com");
+  if (HISTORY.has(method)) u.push("https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com");
+  else u.push("https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com");
   return u;
 }
 async function post(url, body, ms = 15000) {
@@ -52,7 +55,7 @@ async function post(url, body, ms = 15000) {
 }
 export async function rpc(method, params) {
   let last;
-  for (const url of rpcUrls()) {
+  for (const url of rpcUrls(method)) {
     try { const j = await post(url, { jsonrpc: "2.0", id: 1, method, params }); if (j.error) throw new Error(j.error.message); return j.result; }
     catch (e) { last = e; }
   }
@@ -62,7 +65,7 @@ async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ le
 // many calls of one method: JSON-RPC batches where the endpoint allows it, single calls where it doesn't, next endpoint for what's left
 export async function rpcMany(method, list, chunk = 20) {
   const done = new Map();
-  for (const url of rpcUrls()) {
+  for (const url of rpcUrls(method)) {
     const todo = list.map((p, i) => i).filter(i => !done.has(i));
     if (!todo.length) break;
     for (let s = 0; s < todo.length; s += chunk) {
