@@ -34,6 +34,7 @@ export default async function handler(req, res) {
     await writeJSON(`coins/${ca}.json`, rec);
     send(res, 200, { ok: true, coin: rec, entries: a.entries });
   } catch (e) {
+    if (/Vercel Blob/i.test(e?.message || "")) return send(res, 503, { error: "the board can't take new coins right now. audits still work." });
     send(res, e.code || 502, { error: e.code ? e.message : "the chain didn't answer in time. try again in a minute." });
   }
 }

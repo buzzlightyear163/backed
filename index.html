@@ -837,11 +837,11 @@ function renderTry() {
 function renderAll() { const coins = PREVIEW ? PV : BOARD.coins; renderHero(coins.length ? coins : PV, !PREVIEW && coins.length > 0); renderStrip(coins.length ? coins : PV, !PREVIEW && coins.length > 0); renderBoard(); renderLive(); renderTry(); }
 
 async function loadBoard() {
-  try { const b = await api("/board", {}, 30000); if (!b.store) throw new Error("no store"); BOARD = b; PREVIEW = false; }
+  try { const b = await api("/board", {}, 45000); if (!b.store && !(b.coins || []).length) throw new Error("no store"); BOARD = b; PREVIEW = false; }
   catch { if (!BOARD) PREVIEW = true; }
   renderAll();
 }
-renderAll(); loadBoard(); setInterval(loadBoard, 60000);
+renderAll(); loadBoard(); setInterval(loadBoard, 120000);
 
 // ---------- audit tool ----------
 let LAST = null;
@@ -892,9 +892,10 @@ function renderResult(r) {
   $("#lMeta").textContent = r.entries.length + " lines";
   $("#fullLedger").innerHTML = r.entries.length ? withGaps(r.entries, SILENT_H, 160).map(e => rowHtml(e, c, true)).join("")
     : `<div class="none">no fees, buybacks or burns for this coin in the wallet's latest transactions.<br>is it the right wallet?</div>`;
-  $("#toBoard").disabled = !!r.onBoard; $("#toBoard").textContent = r.onBoard ? "on the board" : "put it on the board";
+  const ro = BOARD && BOARD.store === false;
+  $("#toBoard").disabled = !!r.onBoard || ro; $("#toBoard").textContent = r.onBoard ? "on the board" : ro ? "board paused" : "put it on the board";
   $("#signBtn").disabled = !!r.confirmed; $("#signBtn").textContent = r.confirmed ? "signed by the project" : "sign as the project";
-  hint("#actHint", "");
+  hint("#actHint", ro && !r.onBoard ? "the board isn't taking new coins right now. the audit above is live." : "");
 }
 $("#goAudit").onclick = runAudit;
 ["#fCa", "#fW", "#fP"].forEach(s => $(s).addEventListener("keydown", e => { if (e.key === "Enter") runAudit(); }));
