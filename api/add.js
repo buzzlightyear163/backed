@@ -25,7 +25,7 @@ export default async function handler(req, res) {
       if (existing.confirmed && !confirmed) return send(res, 409, { error: "already on the board, confirmed by the project.", coin: existing });
       if (!confirmed) return send(res, 409, { error: "already on the board. the project can replace it by signing with its wallet.", coin: existing });
     } else if ((await listPaths("coins/")).length >= MAX_COINS) return send(res, 429, { error: "the board is full for now." });
-    if (!(await getMint(ca))) return send(res, 400, { error: "that address isn't a token mint." });
+    if (!(await getMint(ca))) return send(res, 400, { error: "that coin isn't on-chain yet, or the address isn't a token mint." });
     const prev = existing && existing.wallet === wallet ? await readJSON(`ledger/${ca}.json`).catch(() => null) : null;
     const a = await audit({ ca, wallet, prev });
     const now = Math.floor(Date.now() / 1000);

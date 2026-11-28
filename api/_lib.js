@@ -160,7 +160,7 @@ export async function market(ca) {
 // ---------- the audit: new transactions since last time, merged into the ledger ----------
 export async function audit({ ca, wallet, prev = null, limit = 200 }) {
   const mint = prev?.mint || (await getMint(ca));
-  if (!mint) throw Object.assign(new Error("that address isn't a token mint"), { code: 400 });
+  if (!mint) throw Object.assign(new Error("that coin isn't on-chain yet, or the address isn't a token mint"), { code: 400 });
   const sigs = await rpc("getSignaturesForAddress", [wallet, { limit, ...(prev?.lastSig ? { until: prev.lastSig } : {}) }]);
   const ok = sigs.filter(s => !s.err);
   const txs = await rpcMany("getTransaction", ok.map(s => [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]));
