@@ -188,6 +188,8 @@ footer .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:50px;font-size:12px
 .pvd b{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--ink)}
 .pvd-l{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted)} .pvd-l b{color:var(--ink);font-weight:600}
 .strip .run b{font-weight:600}
+.hero .wrap>*{min-width:0} .ca{max-width:100%} .ca code{min-width:0;flex:0 1 auto} .ca .chip{flex:none}
+footer .fine span{min-width:0;overflow-wrap:anywhere}
 /* audit form */
 .form{display:grid;grid-template-columns:1.3fr 1.3fr 150px auto;gap:14px;align-items:end;margin-top:34px}
 .form label span{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
@@ -217,7 +219,7 @@ footer .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:50px;font-size:12px
 .acts .btn[disabled]{opacity:.45;pointer-events:none}
 /* board */
 .ctrl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;margin-top:30px;font-size:12px;color:var(--muted)}
-.ctrl>div{display:flex;align-items:center;gap:6px} .ctrl .lamp{margin-left:auto}
+.ctrl>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px} .ctrl .lamp{margin-left:auto}
 .tbl{margin-top:16px;padding:0;overflow:hidden}
 .tbl .hd,.tbl .tr{display:grid;grid-template-columns:30px minmax(120px,1.3fr) 74px 128px 78px 78px 104px 96px;gap:10px;align-items:center;padding:0 16px}
 .tbl .hd{height:34px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);border-bottom:3px double var(--rule)}
