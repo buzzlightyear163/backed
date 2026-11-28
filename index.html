@@ -360,6 +360,7 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
     <div class="hd"><span>#</span><span>coin</span><span>promised</span><span>done</span><span class="num">24h</span><span class="num">7d</span><span>last buyback</span><span style="text-align:right">status</span></div>
     <div id="boardRows"></div>
   </div>
+  <div class="hint" id="bNote">example rows, shown until the first real coin is added. <span class="acc">audit a coin above and put it on the board.</span></div>
 </div></section>
 
 <section class="s" id="live"><div class="wrap">
@@ -763,12 +764,12 @@ function sorted(coins) {
   return a.sort((x, y) => (s(y).b7 || 0) - (s(x).b7 || 0));
 }
 function renderBoard() {
-  const live = !PREVIEW, coins = live ? BOARD.coins : PV;
+  const live = !PREVIEW && BOARD.coins.length > 0, coins = live ? BOARD.coins : PV;
   $("#bLamp").textContent = live ? "live" : "preview"; $("#bLamp").classList.toggle("live", live);
-  if (live && !coins.length) { $("#boardRows").innerHTML = `<div class="empty">no coins on the board yet.<br><span class="acc">audit one above and put it on the board.</span></div>`; return; }
+  $("#bNote").hidden = live;
   $("#boardRows").innerHTML = sorted(coins).map((c, i) => { const s = c.summary || {}, st = status(c), p = c.promise?.pct || 0, su = c.market?.solUsd;
     return `<div class="tr" data-ca="${esc(c.ca)}"><span class="n">${i + 1}</span>
-      <span class="cn"><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${c.confirmed ? "confirmed by project" : "added by anon"}</small></span>
+      <span class="cn"><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${!live ? "example" : c.confirmed ? "confirmed by project" : "added by anon"}</small></span>
       <span>${p}%</span>
       <span class="mini"><i><u style="width:${Math.min(100, s.share || 0)}%"></u><s style="left:${p}%"></s></i><em>${pctTxt(s.share)}</em></span>
       <span class="num">${fmtSol(s.b24 || 0).replace(" sol", "")}</span><span class="num" title="${su ? fmtUsd((s.b7 || 0) * su) : ""}">${fmtSol(s.b7 || 0).replace(" sol", "")}</span>
@@ -782,7 +783,7 @@ $$("[data-h]").forEach(b => b.onclick = () => { SILENT_H = +b.dataset.h; $$("[da
 
 // ---------- live log + stats ----------
 function renderLive() {
-  const live = !PREVIEW, coins = live ? BOARD.coins : PV;
+  const live = !PREVIEW && BOARD.coins.length > 0, coins = live ? BOARD.coins : PV;
   const recent = live ? BOARD.recent : coins.flatMap(c => (c.recent || []).map(e => ({ ...e, symbol: c.market.symbol, ca: c.ca }))).sort((a, b) => b.t - a.t);
   $("#lLamp").textContent = live ? "live" : "preview"; $("#lLamp").classList.toggle("live", live);
   $("#sCoins").textContent = coins.length;
