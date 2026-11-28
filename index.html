@@ -188,6 +188,14 @@ footer .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:50px;font-size:12px
 .pvd b{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--ink)}
 .pvd-l{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted)} .pvd-l b{color:var(--ink);font-weight:600}
 .strip .run b{font-weight:600}
+.tav{display:inline-block;flex:none;border-radius:50%;object-fit:cover;background:var(--paper);box-shadow:0 0 0 1.5px var(--line);vertical-align:middle}
+.tav.px{image-rendering:pixelated;box-shadow:none}
+.strip .tav{margin-right:7px;vertical-align:-4px}
+.bk-coin{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.tbl .cn{display:flex;align-items:center;gap:12px;min-width:0} .tbl .cn>span{min-width:0} .tbl .cn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log .cnn{display:flex;align-items:center;gap:7px}
+.sh-hd #rImg{display:inline-flex}
+.try .chip{display:inline-flex;align-items:center;gap:6px}
 .hero .wrap>*{min-width:0} .ca{max-width:100%} .ca code{min-width:0;flex:0 1 auto} .ca .chip{flex:none}
 footer .fine span{min-width:0;overflow-wrap:anywhere}
 /* audit form */
@@ -205,7 +213,6 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
 .res{display:grid;grid-template-columns:.85fr 1.15fr;gap:24px;margin-top:28px;align-items:start}
 .sheet{position:relative;padding:20px 20px 18px}
 .sh-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:110px}
-.sh-hd img{width:28px;height:28px;image-rendering:auto;border:1.5px solid var(--line)}
 .sh-hd b{font-size:20px;font-weight:600;letter-spacing:-.02em} .sh-hd .nm{color:var(--muted);font-size:12px}
 .badge{font-size:10.5px;letter-spacing:.06em;padding:.2em .6em;border:1px solid var(--hair);color:var(--muted);white-space:nowrap}
 .badge.on{color:var(--accent);border-color:var(--accent)}
@@ -235,7 +242,7 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
 .st.kept{color:var(--accent)} .st.short{color:var(--muted)} .st.silent{color:var(--red)}
 .tbl .empty{padding:40px 16px;text-align:center;color:var(--faint);font-size:13px;line-height:1.9}
 /* live log */
-.log.l5 div{grid-template-columns:70px 84px 96px 1fr auto}
+.log.l5 div{grid-template-columns:104px 124px 96px 1fr auto} .log .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .log .cnn{font-weight:600}
 /* bio scan (preview) */
 .scan{display:grid;grid-template-columns:1fr 40px 1fr;gap:0;align-items:center;margin-top:34px}
@@ -249,9 +256,9 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
   .hero-vis{height:470px!important} .hero-vis .book{width:100%;bottom:0}
   .form{grid-template-columns:1fr 1fr} .form label:nth-child(1),.form label:nth-child(2){grid-column:1/-1}
   .res{grid-template-columns:1fr} .ldg.tall{--m:84px} .ldg.tall .r .t{font-size:10.5px} .ldg .r .amt small{display:none}
-  .tbl .hd,.tbl .tr{grid-template-columns:22px minmax(0,1fr) 92px 74px;padding:0 12px}
+  .tbl .hd,.tbl .tr{grid-template-columns:20px minmax(0,1fr) 80px 90px;gap:8px;padding:0 10px} .st{font-size:10.5px;padding:.15em .45em}
   .tbl .hd>:nth-child(3),.tbl .tr>:nth-child(3),.tbl .hd>:nth-child(5),.tbl .tr>:nth-child(5),.tbl .hd>:nth-child(6),.tbl .tr>:nth-child(6),.tbl .hd>:nth-child(7),.tbl .tr>:nth-child(7){display:none}
-  .log.l5 div{grid-template-columns:52px 70px 1fr} .log.l5 div>:nth-child(3),.log.l5 div a{display:none}
+  .log.l5 div{grid-template-columns:82px 104px 1fr} .log.l5 div>:nth-child(3),.log.l5 div a{display:none}
   .scan{grid-template-columns:1fr} .scan .rows b{width:auto;font-weight:600}
 .scan .arrow{transform:rotate(90deg);padding:10px 0}
   .ctrl .lamp{margin-left:0}
@@ -279,7 +286,7 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
     </div>
     <div class="hero-vis" id="heroVis">
       <div class="book">
-        <div class="bk-hd"><span><b>ledger</b> · <span id="hSym">$KIRA</span><span class="bk-w" id="hW"> · fee wallet 7xKp…q9Ta</span></span><span class="lamp" id="hLamp">preview</span></div>
+        <div class="bk-hd"><span class="bk-coin"><span id="hImg"></span><b>ledger</b> · <span id="hSym">$KIRA</span><span class="bk-w" id="hW"> · 7xKp…q9Ta</span></span><span class="lamp" id="hLamp">preview</span></div>
         <div class="ldg"><div class="cols"><span>time</span><span>entry</span><span class="amt">amount</span><span></span></div><div id="miniLedger"></div></div>
         <div class="pvd-w"><div class="pvd"><i id="hDone" style="width:31%"></i><b id="hMark" style="left:50%"></b></div>
           <div class="pvd-l"><span>done <b class="acc" id="hDoneN">31%</b> of fees</span><span>promised <b id="hPromN">50%</b></span></div></div>
@@ -328,7 +335,7 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
   <div class="try" id="tryRow"></div>
   <div class="res" id="res" hidden>
     <div class="card sheet">
-      <div class="sh-hd"><img id="rImg" alt="" hidden><b id="rSym"></b><span class="nm" id="rName"></span><span class="badge" id="rConf"></span></div>
+      <div class="sh-hd"><span id="rImg"></span><b id="rSym"></b><span class="nm" id="rName"></span><span class="badge" id="rConf"></span></div>
       <div class="stamp" id="rStamp">kept.</div>
       <div class="kv" id="rKv"></div>
       <div class="pvd-w"><div class="pvd"><i id="rDone"></i><b id="rMark"></b></div>
@@ -657,6 +664,28 @@ const when = (t, long) => { const d = new Date(t * 1000), hm = d.toTimeString().
 const sym = c => c?.market?.symbol ? "$" + c.market.symbol.toUpperCase() : short(c?.ca);
 const pctTxt = s => s == null ? "–" : s > 100 ? ">100%" : Math.round(s) + "%";
 
+// ---------- token images ----------
+const AV = new Map();
+const AV_COLS = [["#2446a3", "#4a6fd0", "#16306f"], ["#2c4b3e", "#467560", "#1c3228"], ["#a8742a", "#cf9a48", "#7a5219"], ["#9b3b2f", "#c25a4b", "#6e2219"],
+  ["#5b4a8a", "#7c6bb0", "#3d3063"], ["#2f7f86", "#4aa7af", "#1d575c"], ["#4b5563", "#6c7789", "#30363f"]];
+function pixAvatar(s) {
+  const key = String(s || "?").replace(/^\$/, "").toUpperCase() || "?";
+  if (AV.has(key)) return AV.get(key);
+  let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const [body, hi, shade] = AV_COLS[h % AV_COLS.length], g = TK.Grid(15, 15);
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) { const d = Math.hypot(x - 7, y - 7);
+    if (d <= 7.3) g.set(x, y, d > 6.1 ? (x + y < 14 ? "hi" : "shade") : "body"); }
+  const L = key[0], w = TK.textWidth(L); g.text(L, 7 - Math.floor(w / 2), 5, "glow");
+  const c = document.createElement("canvas"), k = 4; c.width = c.height = 15 * k;
+  TK.draw(c.getContext("2d"), g, { theme: { body, hi, shade, glow: "#f4f6ee" }, cell: k, x: 0, y: 0, shadow: false });
+  const url = c.toDataURL(); AV.set(key, url); return url;
+}
+const symOf = c => c?.market?.symbol || c?.symbol || "";
+function tokenImg(c, size = 28, cls = "") {
+  const fb = pixAvatar(symOf(c) || c?.ca), src = c?.market?.image;
+  return `<img class="tav ${src ? "" : "px"} ${cls}" width="${size}" height="${size}" style="width:${size}px;height:${size}px" alt="" src="${esc(src || fb)}"${src ? ` onerror="this.onerror=null;this.classList.add('px');this.src='${fb}'"` : ""}>`;
+}
+
 // ---------- CA, buy links, X ----------
 const buyUrl = ca => "https://raydium.io/launchpad/token/?mint=" + ca;
 if (CONFIG.ca) { $("#ca").textContent = CONFIG.ca; $("#copy").hidden = false; $("#cafoot").textContent = "ca " + CONFIG.ca;
@@ -742,7 +771,7 @@ const PV = (() => { const n = NOW(), h = 3600, mk = (k, ago, x) => ({ k, t: n - 
 function renderHero(coins, live) {
   const c = [...coins].filter(c => c.summary?.lastBuy).sort((a, b) => b.summary.lastBuy - a.summary.lastBuy)[0] || coins[0];
   if (!c) return;
-  $("#hSym").textContent = sym(c); $("#hW").textContent = " · fee wallet " + (live ? short(c.wallet) : "7xKp…q9Ta");
+  $("#hSym").textContent = sym(c); $("#hImg").innerHTML = tokenImg(c, 20); $("#hW").textContent = " · " + (live ? short(c.wallet) : "7xKp…q9Ta");
   $("#hLamp").textContent = live ? "live" : "preview"; $("#hLamp").classList.toggle("live", live);
   $("#miniLedger").innerHTML = withGaps(c.recent || [], SILENT_H, 5).map(e => rowHtml(e, c)).join("");
   const p = c.promise?.pct || 0, s = c.summary?.share;
@@ -751,8 +780,8 @@ function renderHero(coins, live) {
 }
 function renderStrip(coins, live) {
   const items = coins.map(c => { const st = status(c), s = c.summary || {};
-    return st.k === "silent" ? `<span><b>${esc(sym(c))}</b> <span class="red">${esc(st.label)}</span> <span class="mut">promised ${c.promise?.pct}%</span></span>`
-      : `<span><b>${esc(sym(c))}</b> <span class="acc">bought back ${fmtSol(s.b24 || 0)}</span> <span class="mut">24h · ${ago(s.lastBuy)}</span></span>`; }).join("");
+    return st.k === "silent" ? `<span>${tokenImg(c, 18)}<b>${esc(sym(c))}</b> <span class="red">${esc(st.label)}</span> <span class="mut">promised ${c.promise?.pct}%</span></span>`
+      : `<span>${tokenImg(c, 18)}<b>${esc(sym(c))}</b> <span class="acc">bought back ${fmtSol(s.b24 || 0)}</span> <span class="mut">24h · ${ago(s.lastBuy)}</span></span>`; }).join("");
   $("#strip").innerHTML = Array.from({ length: 2 }, () => (live ? "" : `<span class="mut">preview ·</span>`) + items).join("");
 }
 
@@ -769,7 +798,7 @@ function renderBoard() {
   $("#bNote").hidden = live;
   $("#boardRows").innerHTML = sorted(coins).map((c, i) => { const s = c.summary || {}, st = status(c), p = c.promise?.pct || 0, su = c.market?.solUsd;
     return `<div class="tr" data-ca="${esc(c.ca)}"><span class="n">${i + 1}</span>
-      <span class="cn"><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${!live ? "example" : c.confirmed ? "confirmed by project" : "added by anon"}</small></span>
+      <span class="cn">${tokenImg(c, 30)}<span><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${!live ? "example" : c.confirmed ? "confirmed by project" : "added by anon"}</small></span></span>
       <span>${p}%</span>
       <span class="mini"><i><u style="width:${Math.min(100, s.share || 0)}%"></u><s style="left:${p}%"></s></i><em>${pctTxt(s.share)}</em></span>
       <span class="num">${fmtSol(s.b24 || 0).replace(" sol", "")}</span><span class="num" title="${su ? fmtUsd((s.b7 || 0) * su) : ""}">${fmtSol(s.b7 || 0).replace(" sol", "")}</span>
@@ -792,13 +821,13 @@ function renderLive() {
   $("#sSilent").textContent = coins.filter(c => status(c).k === "silent").length;
   $("#log").innerHTML = recent.length ? recent.slice(0, 14).map(e => { const c = coins.find(c => c.ca === e.ca), [cls, label] = KIND[e.k] || ["", e.k];
     const col = cls === "ok" ? "acc" : cls === "bad" ? "red" : "mut", amt = e.k === "burn" || e.k === "out" ? fmtN(e.tokens) + " tokens" : e.k === "sold" ? "-" + fmtN(e.tokens) + " · +" + fmtSol(e.sol || 0) : (e.k === "buyback" ? "" : "+") + fmtSol(e.sol || 0);
-    return `<div><span class="t">${when(e.t)}</span><span class="cnn">$${esc((e.symbol || short(e.ca)).toUpperCase())}</span><span class="${col}">${label}</span><span>${amt}</span><a href="${live ? "https://solscan.io/tx/" + e.sig : "#"}" target="_blank" rel="noopener">${live ? "tx ↗" : "preview"}</a></div>`; }).join("")
+    return `<div><span class="t">${when(e.t)}</span><span class="cnn">${tokenImg(c || { symbol: e.symbol, ca: e.ca }, 18)}$${esc((e.symbol || short(e.ca)).toUpperCase())}</span><span class="${col}">${label}</span><span>${amt}</span><a href="${live ? "https://solscan.io/tx/" + e.sig : "#"}" target="_blank" rel="noopener">${live ? "tx ↗" : "preview"}</a></div>`; }).join("")
     : `<div><span class="t">--:--</span><span class="mut">empty</span><span></span><span class="mut">the first line shows up when a coin is on the board.</span><span></span></div>`;
 }
 function renderTry() {
   const coins = PREVIEW ? [] : sorted(BOARD.coins).slice(0, 4);
   const self = CONFIG.ca && CONFIG.feeWallet ? `<button class="chip" data-self>$BACKED</button>` : "";
-  $("#tryRow").innerHTML = coins.length || self ? `<span>or try one from the board:</span>${self}` + coins.map(c => `<button class="chip" data-ca="${esc(c.ca)}">${esc(sym(c))}</button>`).join("") : "";
+  $("#tryRow").innerHTML = coins.length || self ? `<span>or try one from the board:</span>${self}` + coins.map(c => `<button class="chip" data-ca="${esc(c.ca)}">${tokenImg(c, 16)}${esc(sym(c))}</button>`).join("") : "";
   $$("#tryRow [data-ca]").forEach(b => b.onclick = () => { const c = BOARD.coins.find(c => c.ca === b.dataset.ca); fill(c.ca, c.wallet, c.promise?.pct); runAudit(); });
   $$("#tryRow [data-self]").forEach(b => b.onclick = selfAudit);
 }
@@ -838,7 +867,7 @@ function renderResult(r) {
   const c = { ca: r.ca, market: r.market || {}, promise: r.promise, summary: r.summary }, s = r.summary || {}, su = r.market?.solUsd, st = status(c), p = r.promise.pct;
   $("#res").hidden = false;
   $("#rSym").textContent = sym(c); $("#rName").textContent = r.market?.name || "";
-  const img = $("#rImg"); if (r.market?.image) { img.src = r.market.image; img.hidden = false; } else img.hidden = true;
+  $("#rImg").innerHTML = tokenImg(c, 34);
   $("#rConf").textContent = r.confirmed ? "✓ confirmed by project" : r.onBoard ? "on the board · unconfirmed" : "not on the board";
   $("#rConf").classList.toggle("on", !!r.confirmed);
   $("#rStamp").textContent = st.k + "."; $("#rStamp").className = "stamp " + st.k;
