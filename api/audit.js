@@ -1,6 +1,6 @@
 // GET /api/audit?ca=<mint>&wallet=<fee or treasury wallet>
 // Reads the wallet's latest transactions and returns its ledger. Coins on the board are updated in place.
-import { isAddr, audit, readJSON, writeJSON, coinRecord, ledgerRecord, send } from "./_lib.js";
+import { isAddr, audit, readJSON, writeJSON, coinRecord, ledgerRecord, send, rpcSource } from "./_lib.js";
 
 const memo = new Map(); // short cache for coins that aren't on the board
 
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     const a = await audit({ ca, wallet, prev });
     let rec = null;
     if (onBoard) { rec = coinRecord(coin, a); await writeJSON(`ledger/${ca}.json`, ledgerRecord(a)); await writeJSON(`coins/${ca}.json`, rec); }
-    const body = { ca, wallet, onBoard, coin: rec, entries: a.entries, summary: a.summary, market: a.market, mint: a.mint, scanned: a.scanned, since: a.since, complete: a.complete, missing: a.missing, auditedAt: a.auditedAt };
+    const body = { ca, wallet, onBoard, coin: rec, entries: a.entries, summary: a.summary, market: a.market, mint: a.mint, scanned: a.scanned, since: a.since, complete: a.complete, missing: a.missing, auditedAt: a.auditedAt, rpc: rpcSource() };
     if (!onBoard) { memo.set(key, { at: now, body, prev: ledgerRecord(a) }); if (memo.size > 200) memo.delete(memo.keys().next().value); }
     send(res, 200, body);
   } catch (e) {

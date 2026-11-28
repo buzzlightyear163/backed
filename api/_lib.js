@@ -40,10 +40,15 @@ export const confirmMessage = (ca, wallet, pct, ts) => `BACKED · confirm\ncoin:
 // ---------- RPC ----------
 // history calls (signatures, old transactions) go to the official RPC first: some free RPCs only keep a short window
 const HISTORY = new Set(["getSignaturesForAddress", "getTransaction"]);
+// Helius: a full RPC url or just the key, under any of these names
+function heliusUrl() {
+  const v = (process.env.HELIUS_RPC_URL || process.env.HELIUS_API_KEY || process.env.Backed || process.env.BACKED || "").trim();
+  return !v ? null : /^https?:\/\//.test(v) ? v : `https://mainnet.helius-rpc.com/?api-key=${v}`;
+}
+export const rpcSource = () => (heliusUrl() ? "helius" : "public");
 function rpcUrls(method) {
-  const u = [];
-  if (process.env.HELIUS_RPC_URL) u.push(process.env.HELIUS_RPC_URL);
-  else if (process.env.HELIUS_API_KEY) u.push(`https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`);
+  const u = [], h = heliusUrl();
+  if (h) u.push(h);
   if (HISTORY.has(method)) u.push("https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com");
   else u.push("https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com");
   return u;
