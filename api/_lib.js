@@ -67,18 +67,26 @@ export async function rpc(method, params) {
   throw last;
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); })); }
-// many calls of one method: JSON-RPC batches where the endpoint allows it, single calls where it doesn't, next endpoint for what's left
-export async function rpcMany(method, list, chunk = 20) {
-  const done = new Map();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// many calls of one method: small JSON-RPC batches first, then whatever failed one by one at a gentle pace
+// (free RPC plans allow ~10 requests a second and count every call inside a batch), then the next endpoint
+export async function rpcMany(method, list, { chunk = 10, budgetMs = 40000 } = {}) {
+  const t0 = Date.now(), done = new Map(), left = () => Date.now() - t0 < budgetMs;
   for (const url of rpcUrls(method)) {
-    const todo = list.map((p, i) => i).filter(i => !done.has(i));
-    if (!todo.length) break;
-    for (let s = 0; s < todo.length; s += chunk) {
+    let todo = list.map((_, i) => i).filter(i => !done.has(i));
+    if (!todo.length || !left()) break;
+    for (let s = 0; s < todo.length && left(); s += chunk) {
       const part = todo.slice(s, s + chunk).map(i => ({ jsonrpc: "2.0", id: i, method, params: list[i] }));
-      let j = null; try { j = await post(url, part, 25000); } catch {}
-      if (Array.isArray(j)) { for (const r of j) if (r && !r.error && r.result !== undefined) done.set(r.id, r.result); }
-      else await pool(part, 4, async q => { try { const r = await post(url, q); if (!r.error) done.set(q.id, r.result); } catch {} });
+      let j = null; try { j = await post(url, part, 20000); } catch {}
+      if (Array.isArray(j)) for (const r of j) if (r && !r.error && r.result != null) done.set(r.id, r.result);
+      await sleep(250);
     }
+    todo = todo.filter(i => !done.has(i));
+    await pool(todo, 2, async i => {
+      if (!left()) return;
+      try { const r = await post(url, { jsonrpc: "2.0", id: i, method, params: list[i] }, 10000); if (!r.error && r.result != null) done.set(i, r.result); } catch {}
+      await sleep(150);
+    });
   }
   return list.map((_, i) => done.get(i));
 }
@@ -166,7 +174,7 @@ export async function market(ca) {
 }
 
 // ---------- the audit: new transactions since last time, merged into the ledger ----------
-export async function audit({ ca, wallet, prev = null, limit = 200 }) {
+export async function audit({ ca, wallet, prev = null, limit = 150 }) {
   const mint = prev?.mint || (await getMint(ca));
   if (!mint) throw Object.assign(new Error("that coin isn't on-chain yet, or the address isn't a token mint"), { code: 400 });
   const sigs = await rpc("getSignaturesForAddress", [wallet, { limit, ...(prev?.lastSig ? { until: prev.lastSig } : {}) }]);
