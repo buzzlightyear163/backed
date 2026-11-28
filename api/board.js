@@ -1,6 +1,7 @@
 // GET /api/board : every coin on the board with its numbers, plus the latest ledger lines across all of them.
 // Refreshes up to two stale coins per call, so the board keeps itself current without a cron.
 import { hasStore, listPaths, readMany, readJSON, writeJSON, audit, coinRecord, ledgerRecord, send } from "./_lib.js";
+import { SEEDS } from "./_seed.js";
 
 const STALE = 600; // seconds
 
@@ -9,6 +10,14 @@ export default async function handler(req, res) {
   try {
     const coins = await readMany(await listPaths("coins/"));
     const now = Math.floor(Date.now() / 1000), t0 = Date.now();
+    // seed coins that aren't on the board yet, one per call
+    const seed = SEEDS.find(s => !coins.some(c => c.ca === s.ca));
+    if (seed) try {
+      const a = await audit({ ca: seed.ca, wallet: seed.wallet, limit: 100 });
+      const rec = coinRecord({ ca: seed.ca, wallet: seed.wallet, promise: { pct: seed.pct }, seeded: true, addedAt: now }, a);
+      await writeJSON(`ledger/${seed.ca}.json`, ledgerRecord(a)); await writeJSON(`coins/${seed.ca}.json`, rec);
+      coins.push(rec);
+    } catch {}
     const stale = coins.filter(c => !c.auditedAt || now - c.auditedAt > STALE).sort((a, b) => (a.auditedAt || 0) - (b.auditedAt || 0)).slice(0, 2);
     for (const c of stale) {
       if (Date.now() - t0 > 20000) break;

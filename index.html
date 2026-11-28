@@ -240,6 +240,7 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
 .mini em{font-style:normal;font-size:11.5px;min-width:3.2em;text-align:right}
 .st{justify-self:end;font-size:11px;padding:.18em .6em;border:1.5px solid currentColor;white-space:nowrap}
 .st.kept{color:var(--accent)} .st.short{color:var(--muted)} .st.silent{color:var(--red)}
+.tbl .tr.ex{opacity:.5} .tbl .tr.ex:hover{opacity:.75}
 .tbl .empty{padding:40px 16px;text-align:center;color:var(--faint);font-size:13px;line-height:1.9}
 /* live log */
 .log.l5 div{grid-template-columns:104px 124px 96px 1fr auto} .log .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -367,7 +368,7 @@ footer .fine span{min-width:0;overflow-wrap:anywhere}
     <div class="hd"><span>#</span><span>coin</span><span>promised</span><span>done</span><span class="num">24h</span><span class="num">7d</span><span>last buyback</span><span style="text-align:right">status</span></div>
     <div id="boardRows"></div>
   </div>
-  <div class="hint" id="bNote">example rows, shown until the first real coin is added. <span class="acc">audit a coin above and put it on the board.</span></div>
+  <div class="hint" id="bNote">example rows fill the board until five real coins are on it. <span class="acc">audit a coin above and put it on the board.</span></div>
 </div></section>
 
 <section class="s" id="live"><div class="wrap">
@@ -792,19 +793,21 @@ function sorted(coins) {
   if (SORT === "silent") return a.sort((x, y) => (s(x).lastBuy || 0) - (s(y).lastBuy || 0));
   return a.sort((x, y) => (s(y).b7 || 0) - (s(x).b7 || 0));
 }
+const FILL = 5;
 function renderBoard() {
-  const live = !PREVIEW && BOARD.coins.length > 0, coins = live ? BOARD.coins : PV;
+  const real = PREVIEW ? [] : BOARD.coins, live = real.length > 0;
+  const coins = [...sorted(real).map(c => ({ ...c, _real: true })), ...PV.slice(0, Math.max(0, FILL - real.length))];
   $("#bLamp").textContent = live ? "live" : "preview"; $("#bLamp").classList.toggle("live", live);
-  $("#bNote").hidden = live;
-  $("#boardRows").innerHTML = sorted(coins).map((c, i) => { const s = c.summary || {}, st = status(c), p = c.promise?.pct || 0, su = c.market?.solUsd;
-    return `<div class="tr" data-ca="${esc(c.ca)}"><span class="n">${i + 1}</span>
-      <span class="cn">${tokenImg(c, 30)}<span><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${!live ? "example" : c.confirmed ? "confirmed by project" : "added by anon"}</small></span></span>
+  $("#bNote").hidden = real.length >= FILL;
+  $("#boardRows").innerHTML = coins.map((c, i) => { const s = c.summary || {}, st = status(c), p = c.promise?.pct || 0, su = c.market?.solUsd;
+    return `<div class="tr ${c._real ? "" : "ex"}" data-ca="${esc(c.ca)}"><span class="n">${i + 1}</span>
+      <span class="cn">${tokenImg(c, 30)}<span><b>${esc(sym(c))}</b>${c.confirmed ? `<span class="ck" title="confirmed by project">✓</span>` : ""}<small>${!c._real ? "example" : c.confirmed ? "confirmed by project" : c.seeded ? "added by backed" : "added by anon"}</small></span></span>
       <span>${p}%</span>
       <span class="mini"><i><u style="width:${Math.min(100, s.share || 0)}%"></u><s style="left:${p}%"></s></i><em>${pctTxt(s.share)}</em></span>
       <span class="num">${fmtSol(s.b24 || 0).replace(" sol", "")}</span><span class="num" title="${su ? fmtUsd((s.b7 || 0) * su) : ""}">${fmtSol(s.b7 || 0).replace(" sol", "")}</span>
       <span class="${st.k === "silent" ? "red" : "mut"}">${ago(s.lastBuy)}</span><span class="st ${st.k}">${esc(st.label)}</span></div>`; }).join("");
   $$("#boardRows .tr").forEach(r => r.onclick = () => { const c = coins.find(c => c.ca === r.dataset.ca); if (!c) return;
-    if (!live) { hint("#fHint", "that's a preview row. paste a real coin above.", "err"); $("#audit").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
+    if (!c._real) { hint("#fHint", "that's a preview row. paste a real coin above.", "err"); $("#audit").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
     fill(c.ca, c.wallet, c.promise?.pct); runAudit(); });
 }
 $$("[data-sort]").forEach(b => b.onclick = () => { SORT = b.dataset.sort; $$("[data-sort]").forEach(x => x.classList.toggle("on", x === b)); renderBoard(); });

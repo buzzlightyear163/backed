@@ -227,7 +227,7 @@ export async function readMany(paths, n = 8) { const out = []; await pool(paths,
 // the public part of a coin record + its ledger
 export function coinRecord(base, a) {
   return {
-    ca: base.ca, wallet: base.wallet, promise: base.promise, confirmed: !!base.confirmed, confirmedAt: base.confirmedAt || null, addedAt: base.addedAt,
+    ca: base.ca, wallet: base.wallet, promise: base.promise, confirmed: !!base.confirmed, seeded: !!base.seeded, confirmedAt: base.confirmedAt || null, addedAt: base.addedAt,
     market: a.market, mint: a.mint, summary: a.summary, recent: a.entries.slice(0, 8),
     scanned: a.scanned, since: a.since, complete: a.complete, auditedAt: a.auditedAt,
   };
